@@ -27,8 +27,8 @@ graph TD
     A[User] -- Manages Files/Storage --> B[Frontend - React];
     B -- REST/GraphQL API --> C[Master Node - Go];
     C -- Manages Metadata --> D[(PostgreSQL DB)];
-    C -- Orchestrates Agents --> E[Agent 1 (LAN)];
-    C -- Orchestrates Agents --> F[Agent 2 (Public)];
+    C -- Orchestrates Agents --> E[Agent 1 LAN];
+    C -- Orchestrates Agents --> F[Agent 2 Public];
     C -- Orchestrates Agents --> G[Agent N...];
     E -- Stores Encrypted Chunks --> H[Local Storage 1];
     F -- Stores Encrypted Chunks --> I[Local Storage 2];
