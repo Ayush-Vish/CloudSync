@@ -24,8 +24,8 @@ CloudSync is composed of four main components that work together to create a sea
 
 ```mermaid
 graph TD
-    A[User] -- Manages Files/Storage --> B(Frontend - React);
-    B -- REST/GraphQL API --> C{Master Node - Go};
+    A[User] -- Manages Files/Storage --> B[Frontend - React];
+    B -- REST/GraphQL API --> C[Master Node - Go];
     C -- Manages Metadata --> D[(PostgreSQL DB)];
     C -- Orchestrates Agents --> E[Agent 1 (LAN)];
     C -- Orchestrates Agents --> F[Agent 2 (Public)];
