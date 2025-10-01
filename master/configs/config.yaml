@@ -1,0 +1,11 @@
+server:
+  http_port: 8080
+  grpc_port: 50051
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: yourpassword
+  dbname: cloudsync
+  sslmode: disable

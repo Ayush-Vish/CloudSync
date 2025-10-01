@@ -1,42 +1,49 @@
-# Makefile for CloudSync
+.PHONY: all proto build-master run-master build-agent run-agent frontend clean
 
-.PHONY: all proto agent master clean
+# Default: generate proto + build all
+all: proto build-master build-agent
 
-# Default target
-all: agent master
-
-# Generate protobuf code
+# -------------------
+# Proto generation
+# -------------------
 proto:
-	@echo "Generating protobuf code..."
-	@protoc --go_out=. --go_opt=paths=source_relative \
-		   --go-grpc_out=. --go-grpc_opt=paths=source_relative \
-		   proto/cloudsync.proto
+	@echo ">> Generating gRPC code"
+	protoc --go_out=. --go-grpc_out=. proto/cloudsync.proto
 
-# Build the agent binary
-agent: proto
-	@echo "Building agent..."
-	@go build -o bin/agent agent/main.go
+# -------------------
+# Master server
+# -------------------
+build-master:
+	@echo ">> Building master server..."
+	@$(MAKE) -C master build
 
-# Build the master binary
-master: proto
-	@echo "Building master..."
-	@go build -o bin/master master/main.go
+run-master:
+	@echo ">> Running master server..."
+	@$(MAKE) -C master run
 
-# Clean up build artifacts
+# -------------------
+# Agent client
+# -------------------
+build-agent:
+	@echo ">> Building agent client..."
+	@$(MAKE) -C agent build
+
+run-agent:
+	@echo ">> Running agent client..."
+	@$(MAKE) -C agent run
+
+# -------------------
+# Frontend (optional)
+# -------------------
+frontend:
+	@$(MAKE) -C frontend
+
+# -------------------
+# Clean everything
+# -------------------
 clean:
-	@echo "Cleaning up..."
-	@rm -f bin/agent bin/master
-	@rm -f proto/*.pb.go
-	@rm -f proto/*.pb.gw.go
-
-# Run all components
-run:
-	@echo "Running all components..."
-	@make master &
-	@make agent
-
-# Stop all running components
-stop:
-	@echo "Stopping all components..."
-	@pkill -f "bin/master"
-	@pkill -f "bin/agent"
+	@echo ">> Cleaning all build files..."
+	@rm -rf bin/
+	@$(MAKE) -C master clean
+	@$(MAKE) -C agent clean
+	@$(MAKE) -C frontend clean
