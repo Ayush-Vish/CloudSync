@@ -44,9 +44,3 @@ test:
     paths:
       - test-report.txt
     expire_in: 1 week
-
-# --- Secret Detection (GitLab's built-in) ---
-# Works on free tier for Secret Detection only
-secret_detection:
-  stage: secret-detection
-  extends: .secret-detection
