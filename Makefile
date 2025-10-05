@@ -30,12 +30,14 @@ build-agent:
 
 run-agent:
 	@echo ">> Running agent client..."
-	@$(MAKE) -C agent run
+	# THIS IS THE CORRECTED LINE: It captures arguments and passes them.
+	@$(MAKE) -C agent run ARGS="$(filter-out $@,$(MAKECMDGOALS))"
 
 # -------------------
 # Frontend (optional)
 # -------------------
 frontend:
+	@echo ">> Frontend commands..."
 	@$(MAKE) -C frontend
 
 # -------------------
@@ -47,3 +49,5 @@ clean:
 	@$(MAKE) -C master clean
 	@$(MAKE) -C agent clean
 	@$(MAKE) -C frontend clean
+
+

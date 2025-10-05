@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/Ayush-Vish/CloudSync/master/internal/db"
 	"github.com/Ayush-Vish/CloudSync/master/internal/grpc"
 	"github.com/Ayush-Vish/CloudSync/master/internal/httpserver"
 
@@ -17,17 +18,27 @@ import (
 )
 
 func Run() error {
+	config := db.PostgresConfig{
+		DSN: "postgresql://neondb_owner:npg_lIJ5pnREm3Wg@ep-green-cherry-ae7e5e5n-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+	}
+
+	database := db.Connect(config)
+	db.RunMigrations(database)
 
 	router := gin.Default()
-	httpserver.RegisterRoutes(router)
+	httpserver.RegisterRoutes(router, database)
 
 	httpserver := &http.Server{
 		Addr:    ":8080",
 		Handler: router,
 	}
 	// gRPC server
-	gRPCServer := grpcserv.NewServer()
-	pb.RegisterCloudSyncServer(gRPCServer, &grpc.CloudSyncService{})
+	gRPCServer := grpcserv.NewServer(
+		grpcserv.UnaryInterceptor(grpc.AuthInterceptor),
+	)
+	pb.RegisterCloudSyncServer(gRPCServer, &grpc.CloudSyncService{
+		DB: database,
+	})
 	lis, err := net.Listen("tcp", ":50051")
 
 	if err != nil {
@@ -61,6 +72,10 @@ func Run() error {
 		log.Fatalf("Server Close: %v", err)
 		return err
 	}
-
+	log.Println("Closing database connection...")
+	sqlDB, _ := database.DB()
+	if err := sqlDB.Close(); err != nil {
+		log.Fatalf("Failed to close DB: %v", err)
+	}
 	return nil
 }

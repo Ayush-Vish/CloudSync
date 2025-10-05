@@ -57,6 +57,102 @@ func (*PingRequest) Descriptor() ([]byte, []int) {
 	return file_proto_cloudsync_proto_rawDescGZIP(), []int{0}
 }
 
+type HeartbeatRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentId       string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	StorageUsed   uint64                 `protobuf:"varint,2,opt,name=storage_used,json=storageUsed,proto3" json:"storage_used,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HeartbeatRequest) Reset() {
+	*x = HeartbeatRequest{}
+	mi := &file_proto_cloudsync_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeartbeatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeartbeatRequest) ProtoMessage() {}
+
+func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
+func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *HeartbeatRequest) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetStorageUsed() uint64 {
+	if x != nil {
+		return x.StorageUsed
+	}
+	return 0
+}
+
+type HeartbeatResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HeartbeatResponse) Reset() {
+	*x = HeartbeatResponse{}
+	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeartbeatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeartbeatResponse) ProtoMessage() {}
+
+func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
+func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *HeartbeatResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type PingReply struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
@@ -66,7 +162,7 @@ type PingReply struct {
 
 func (x *PingReply) Reset() {
 	*x = PingReply{}
-	mi := &file_proto_cloudsync_proto_msgTypes[1]
+	mi := &file_proto_cloudsync_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -78,7 +174,7 @@ func (x *PingReply) String() string {
 func (*PingReply) ProtoMessage() {}
 
 func (x *PingReply) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[1]
+	mi := &file_proto_cloudsync_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -91,7 +187,7 @@ func (x *PingReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingReply.ProtoReflect.Descriptor instead.
 func (*PingReply) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{1}
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PingReply) GetMessage() string {
@@ -110,7 +206,7 @@ type HelloRequest struct {
 
 func (x *HelloRequest) Reset() {
 	*x = HelloRequest{}
-	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	mi := &file_proto_cloudsync_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -122,7 +218,7 @@ func (x *HelloRequest) String() string {
 func (*HelloRequest) ProtoMessage() {}
 
 func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	mi := &file_proto_cloudsync_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -135,7 +231,7 @@ func (x *HelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
 func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{2}
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HelloRequest) GetName() string {
@@ -154,7 +250,7 @@ type HelloReply struct {
 
 func (x *HelloReply) Reset() {
 	*x = HelloReply{}
-	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	mi := &file_proto_cloudsync_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -166,7 +262,7 @@ func (x *HelloReply) String() string {
 func (*HelloReply) ProtoMessage() {}
 
 func (x *HelloReply) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	mi := &file_proto_cloudsync_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -179,7 +275,7 @@ func (x *HelloReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloReply.ProtoReflect.Descriptor instead.
 func (*HelloReply) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{3}
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HelloReply) GetMessage() string {
@@ -189,22 +285,263 @@ func (x *HelloReply) GetMessage() string {
 	return ""
 }
 
+type RegisterAgentRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TotalStorageOffered uint64                 `protobuf:"varint,1,opt,name=total_storage_offered,json=totalStorageOffered,proto3" json:"total_storage_offered,omitempty"`
+	StoragePath         string                 `protobuf:"bytes,2,opt,name=storage_path,json=storagePath,proto3" json:"storage_path,omitempty"`
+	InitialUptime       uint64                 `protobuf:"varint,3,opt,name=initial_uptime,json=initialUptime,proto3" json:"initial_uptime,omitempty"`
+	MacAddress          string                 `protobuf:"bytes,4,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *RegisterAgentRequest) Reset() {
+	*x = RegisterAgentRequest{}
+	mi := &file_proto_cloudsync_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterAgentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterAgentRequest) ProtoMessage() {}
+
+func (x *RegisterAgentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterAgentRequest.ProtoReflect.Descriptor instead.
+func (*RegisterAgentRequest) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *RegisterAgentRequest) GetTotalStorageOffered() uint64 {
+	if x != nil {
+		return x.TotalStorageOffered
+	}
+	return 0
+}
+
+func (x *RegisterAgentRequest) GetStoragePath() string {
+	if x != nil {
+		return x.StoragePath
+	}
+	return ""
+}
+
+func (x *RegisterAgentRequest) GetInitialUptime() uint64 {
+	if x != nil {
+		return x.InitialUptime
+	}
+	return 0
+}
+
+func (x *RegisterAgentRequest) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
+}
+
+type RegisterAgentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentId       string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	AgentToken    string                 `protobuf:"bytes,2,opt,name=agent_token,json=agentToken,proto3" json:"agent_token,omitempty"`
+	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterAgentResponse) Reset() {
+	*x = RegisterAgentResponse{}
+	mi := &file_proto_cloudsync_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterAgentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterAgentResponse) ProtoMessage() {}
+
+func (x *RegisterAgentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterAgentResponse.ProtoReflect.Descriptor instead.
+func (*RegisterAgentResponse) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RegisterAgentResponse) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *RegisterAgentResponse) GetAgentToken() string {
+	if x != nil {
+		return x.AgentToken
+	}
+	return ""
+}
+
+func (x *RegisterAgentResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type RefreshTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The agent's permanent unique ID.
+	AgentId       string `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshTokenRequest) Reset() {
+	*x = RefreshTokenRequest{}
+	mi := &file_proto_cloudsync_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshTokenRequest) ProtoMessage() {}
+
+func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
+func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RefreshTokenRequest) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+// NEW: Response containing the new token.
+type RefreshTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NewAgentToken string                 `protobuf:"bytes,1,opt,name=new_agent_token,json=newAgentToken,proto3" json:"new_agent_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshTokenResponse) Reset() {
+	*x = RefreshTokenResponse{}
+	mi := &file_proto_cloudsync_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshTokenResponse) ProtoMessage() {}
+
+func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshTokenResponse.ProtoReflect.Descriptor instead.
+func (*RefreshTokenResponse) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *RefreshTokenResponse) GetNewAgentToken() string {
+	if x != nil {
+		return x.NewAgentToken
+	}
+	return ""
+}
+
 var File_proto_cloudsync_proto protoreflect.FileDescriptor
 
 const file_proto_cloudsync_proto_rawDesc = "" +
 	"\n" +
 	"\x15proto/cloudsync.proto\x12\tcloudsync\"\r\n" +
-	"\vPingRequest\"%\n" +
+	"\vPingRequest\"P\n" +
+	"\x10HeartbeatRequest\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12!\n" +
+	"\fstorage_used\x18\x02 \x01(\x04R\vstorageUsed\"-\n" +
+	"\x11HeartbeatResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"%\n" +
 	"\tPingReply\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\"\n" +
 	"\fHelloRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"&\n" +
 	"\n" +
 	"HelloReply\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage2}\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\xb5\x01\n" +
+	"\x14RegisterAgentRequest\x122\n" +
+	"\x15total_storage_offered\x18\x01 \x01(\x04R\x13totalStorageOffered\x12!\n" +
+	"\fstorage_path\x18\x02 \x01(\tR\vstoragePath\x12%\n" +
+	"\x0einitial_uptime\x18\x03 \x01(\x04R\rinitialUptime\x12\x1f\n" +
+	"\vmac_address\x18\x04 \x01(\tR\n" +
+	"macAddress\"m\n" +
+	"\x15RegisterAgentResponse\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12\x1f\n" +
+	"\vagent_token\x18\x02 \x01(\tR\n" +
+	"agentToken\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"0\n" +
+	"\x13RefreshTokenRequest\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\">\n" +
+	"\x14RefreshTokenResponse\x12&\n" +
+	"\x0fnew_agent_token\x18\x01 \x01(\tR\rnewAgentToken2\xea\x02\n" +
 	"\tCloudSync\x124\n" +
 	"\x04Ping\x12\x16.cloudsync.PingRequest\x1a\x14.cloudsync.PingReply\x12:\n" +
-	"\bSayHello\x12\x17.cloudsync.HelloRequest\x1a\x15.cloudsync.HelloReplyB\tZ\a./protob\x06proto3"
+	"\bSayHello\x12\x17.cloudsync.HelloRequest\x1a\x15.cloudsync.HelloReply\x12R\n" +
+	"\rRegisterAgent\x12\x1f.cloudsync.RegisterAgentRequest\x1a .cloudsync.RegisterAgentResponse\x12F\n" +
+	"\tHeartbeat\x12\x1b.cloudsync.HeartbeatRequest\x1a\x1c.cloudsync.HeartbeatResponse\x12O\n" +
+	"\fRefreshToken\x12\x1e.cloudsync.RefreshTokenRequest\x1a\x1f.cloudsync.RefreshTokenResponseB\tZ\a./protob\x06proto3"
 
 var (
 	file_proto_cloudsync_proto_rawDescOnce sync.Once
@@ -218,20 +555,32 @@ func file_proto_cloudsync_proto_rawDescGZIP() []byte {
 	return file_proto_cloudsync_proto_rawDescData
 }
 
-var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_proto_cloudsync_proto_goTypes = []any{
-	(*PingRequest)(nil),  // 0: cloudsync.PingRequest
-	(*PingReply)(nil),    // 1: cloudsync.PingReply
-	(*HelloRequest)(nil), // 2: cloudsync.HelloRequest
-	(*HelloReply)(nil),   // 3: cloudsync.HelloReply
+	(*PingRequest)(nil),           // 0: cloudsync.PingRequest
+	(*HeartbeatRequest)(nil),      // 1: cloudsync.HeartbeatRequest
+	(*HeartbeatResponse)(nil),     // 2: cloudsync.HeartbeatResponse
+	(*PingReply)(nil),             // 3: cloudsync.PingReply
+	(*HelloRequest)(nil),          // 4: cloudsync.HelloRequest
+	(*HelloReply)(nil),            // 5: cloudsync.HelloReply
+	(*RegisterAgentRequest)(nil),  // 6: cloudsync.RegisterAgentRequest
+	(*RegisterAgentResponse)(nil), // 7: cloudsync.RegisterAgentResponse
+	(*RefreshTokenRequest)(nil),   // 8: cloudsync.RefreshTokenRequest
+	(*RefreshTokenResponse)(nil),  // 9: cloudsync.RefreshTokenResponse
 }
 var file_proto_cloudsync_proto_depIdxs = []int32{
 	0, // 0: cloudsync.CloudSync.Ping:input_type -> cloudsync.PingRequest
-	2, // 1: cloudsync.CloudSync.SayHello:input_type -> cloudsync.HelloRequest
-	1, // 2: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
-	3, // 3: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	4, // 1: cloudsync.CloudSync.SayHello:input_type -> cloudsync.HelloRequest
+	6, // 2: cloudsync.CloudSync.RegisterAgent:input_type -> cloudsync.RegisterAgentRequest
+	1, // 3: cloudsync.CloudSync.Heartbeat:input_type -> cloudsync.HeartbeatRequest
+	8, // 4: cloudsync.CloudSync.RefreshToken:input_type -> cloudsync.RefreshTokenRequest
+	3, // 5: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
+	5, // 6: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
+	7, // 7: cloudsync.CloudSync.RegisterAgent:output_type -> cloudsync.RegisterAgentResponse
+	2, // 8: cloudsync.CloudSync.Heartbeat:output_type -> cloudsync.HeartbeatResponse
+	9, // 9: cloudsync.CloudSync.RefreshToken:output_type -> cloudsync.RefreshTokenResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -248,7 +597,7 @@ func file_proto_cloudsync_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_cloudsync_proto_rawDesc), len(file_proto_cloudsync_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

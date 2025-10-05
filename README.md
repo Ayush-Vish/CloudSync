@@ -11,6 +11,15 @@ CloudSync is a distributed cloud storage solution that enables users to lend the
 
 -----
 
+## Key Points to Consider:
+
+1. **Consistency** :  Strong consistency for a user means the system should behave as if the user is talking to a single server in spite of behind the scene they are in 1000s.
+2. **Parallel performance** -> can be done using chunking during write and fetching parallely during Read.
+
+3. **Fault-tolerant (through replication)** -> The Agent Should be highly available ,i.e. even if a few servers fail, it should continue working without any change for the end-user. 
+
+-----
+
 ## 📖 Project Overview
 
 CloudSync is composed of four main components that work together to create a seamless decentralized storage experience:
@@ -68,7 +77,7 @@ graph TD
 
 ### **Week 3: Master Node MVP**
 
-  - [ ] Implement registration and JWT-based authentication for agents.
+  - [x] Implement registration and JWT-based authentication for agents.
   - [ ] Implement REST/gRPC API endpoints for:
       - Agent heartbeat and status reporting.
       - Storage registration and allocation.
@@ -175,6 +184,11 @@ CloudSync/
         ```sh
         ./cloudsync-agent start
         ```
+
+
+## References
+
+1. https://www.acupofcode.me/2021/01/designing-distributed-file-storage.html
 
 ## 🤝 Contributing
 

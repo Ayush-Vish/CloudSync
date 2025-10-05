@@ -8,10 +8,19 @@ option go_package = "./proto";
 service CloudSync {
   rpc Ping (PingRequest) returns (PingReply);
   rpc SayHello (HelloRequest) returns (HelloReply);
+  rpc RegisterAgent (RegisterAgentRequest) returns (RegisterAgentResponse);
+  rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
 }
 
 message PingRequest {}
-
+message HeartbeatRequest {
+  string agent_id = 1;
+  uint64 storage_used = 2; 
+}
+message HeartbeatResponse {
+  string message = 1;
+}
 message PingReply {
   string message = 1;
 }
@@ -22,4 +31,28 @@ message HelloRequest {
 
 message HelloReply {
   string message = 1;
+}
+
+message RegisterAgentRequest {
+  uint64 total_storage_offered = 1;
+  string storage_path = 2;
+  uint64 initial_uptime = 3;
+  string mac_address = 4;
+}
+
+message RegisterAgentResponse {
+  string agent_id =1 ;
+  string agent_token = 2;
+  string message = 3;
+
+}
+
+message RefreshTokenRequest {
+  // The agent's permanent unique ID.
+  string agent_id = 1;
+}
+
+// NEW: Response containing the new token.
+message RefreshTokenResponse {
+  string new_agent_token = 1;
 }
