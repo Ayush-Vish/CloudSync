@@ -1,14 +1,52 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/ee/user/application_security/sast/#customizing-the-sast-settings
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure
-# Dependency Scanning customization: https://docs.gitlab.com/ee/user/application_security/dependency_scanning/#customizing-the-dependency-scanning-settings
-# Container Scanning customization: https://docs.gitlab.com/ee/user/application_security/container_scanning/#customizing-the-container-scanning-settings
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
 stages:
-- test
-- secret-detection
-sast:
-  stage: test
+  - lint
+  - test
+  - secret-detection
+
+# Include GitLab's free Secret Detection template
 include:
-- template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+variables:
+  GO_VERSION: "1.22"
+
+# --- Custom Code Quality / SAST for Go ---
+code_quality:
+  image: golang:${GO_VERSION}
+  stage: lint
+  script:
+    - go version
+    - go mod tidy
+    - echo "Running gofmt..."
+    - gofmt -l . | tee gofmt-report.txt
+    - echo "Running go vet..."
+    - go vet ./... | tee govet-report.txt || true
+    - echo "Running staticcheck..."
+    - go install honnef.co/go/tools/cmd/staticcheck@latest
+    - staticcheck ./... | tee staticcheck-report.txt || true
+  artifacts:
+    when: always
+    paths:
+      - gofmt-report.txt
+      - govet-report.txt
+      - staticcheck-report.txt
+    expire_in: 1 week
+  allow_failure: true
+
+# --- Run Go tests ---
+test:
+  image: golang:${GO_VERSION}
+  stage: test
+  script:
+    - go test -v ./... | tee test-report.txt
+  artifacts:
+    when: always
+    paths:
+      - test-report.txt
+    expire_in: 1 week
+
+# --- Secret Detection (GitLab's built-in) ---
+# Works on free tier for Secret Detection only
+secret_detection:
+  stage: secret-detection
+  extends: .secret-detection
