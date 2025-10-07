@@ -15,7 +15,6 @@ CloudSync is a distributed cloud storage solution that enables users to lend the
 
 1. **Consistency** :  Strong consistency for a user means the system should behave as if the user is talking to a single server in spite of behind the scene they are in 1000s.
 2. **Parallel performance** -> can be done using chunking during write and fetching parallely during Read.
-
 3. **Fault-tolerant (through replication)** -> The Agent Should be highly available ,i.e. even if a few servers fail, it should continue working without any change for the end-user. 
 
 -----

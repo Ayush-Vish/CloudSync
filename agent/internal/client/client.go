@@ -31,7 +31,7 @@ func New(cfg config.Config, masterAddr string) (*AgentClient, error) {
 		masterAddr: masterAddr,
 	}
 
-	conn, err := grpc.Dial(masterAddr,
+	conn, err := grpc.NewClient(masterAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithUnaryInterceptor(ac.authInterceptor),
 	)
@@ -96,7 +96,6 @@ func (ac *AgentClient) StartHeartbeatLoop(ctx context.Context) {
 			cancel()
 
 		case <-ctx.Done():
-			// Context was cancelled (e.g., by Ctrl+C), so exit loop.
 			return
 		}
 	}
