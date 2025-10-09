@@ -1,209 +1,226 @@
+# ☁️ **CloudSync: A Distributed Storage Cloud**
 
-# ☁️ CloudSync: Distributed Storage Cloud
+**CloudSync** is a distributed cloud storage solution that enables users to **lend their unused storage space**, creating a **decentralized, scalable, and secure storage network**.
+It is designed as a **distributed file system** for large-scale, data-intensive applications — offering **fault tolerance**, **high aggregate performance**, and **metadata efficiency**.
 
-[](https://www.google.com/search?q=https://github.com/Ayush-Vish/CloudSync/actions)
-[](https://opensource.org/licenses/MIT)
-[](https://github.com/Ayush-Vish/CloudSync/discussions)
+---
 
-> **CloudSync: Decentralize the cloud. Own your storage.**
+## 📖 **Project Overview**
 
-CloudSync is a distributed cloud storage solution that enables users to lend their unused storage space to others, creating a decentralized, scalable, and secure storage network. The system is orchestrated by a master node that manages storage nodes (agents) across LANs and public networks. Users can either contribute excess storage or utilize the collective storage pool according to their needs.
+CloudSync is composed of two primary components:
 
------
+### 🧠 **Master Node (Go)**
 
-## Key Points to Consider:
+The **control plane** of the entire system.
 
-1. **Consistency** :  Strong consistency for a user means the system should behave as if the user is talking to a single server in spite of behind the scene they are in 1000s.
-2. **Parallel performance** -> can be done using chunking during write and fetching parallely during Read.
-3. **Fault-tolerant (through replication)** -> The Agent Should be highly available ,i.e. even if a few servers fail, it should continue working without any change for the end-user. 
+* Responsible for all **file system metadata**.
+* Handles **agent health monitoring**, **chunk placement**, and **security**.
+* Does **not** handle file data directly (avoiding bottlenecks).
 
------
+### 💾 **Agent Node (Go Client)**
 
-## 📖 Project Overview
+A **lightweight client** that runs on user-provided machines.
 
-CloudSync is composed of four main components that work together to create a seamless decentralized storage experience:
+* Manages the **physical storage** of file chunks on its local disk.
+* Communicates with the master via **heartbeats**.
+* Performs **data transfers** as instructed by the master.
 
-1.  **Master Node**: The control plane responsible for orchestrating storage, managing metadata, coordinating uploads/downloads, monitoring node health, and enforcing security and incentive logic.
-2.  **Agent (Node Client)**: Lightweight client software running on user devices. It reports available storage, handles encrypted file chunks, and communicates securely with the master node.
-3.  **Frontend**: The user-facing dashboard for account management, monitoring storage usage, managing files, and tracking earnings.
-4.  **Infrastructure**: Scripts and configurations for automated deployment, security hardening, monitoring, and scaling across different environments.
+---
 
-### System Architecture
+## 🏗️ **System Architecture**
+
+The architecture **separates metadata management** from **data flow**.
+
+* The master keeps all file metadata **in-memory** for high-speed lookups.
+* **Durability** is ensured through a **persistent operation log** and **periodic checkpointing**.
+* Agent information (for identity and incentives) is persisted in **PostgreSQL**.
 
 ```mermaid
 graph TD
-    A[User] -- Manages Files/Storage --> B[Frontend - React];
-    B -- REST/GraphQL API --> C[Master Node - Go];
-    C -- Manages Metadata --> D[(PostgreSQL DB)];
-    C -- Orchestrates Agents --> E[Agent 1 LAN];
-    C -- Orchestrates Agents --> F[Agent 2 Public];
-    C -- Orchestrates Agents --> G[Agent N...];
-    E -- Stores Encrypted Chunks --> H[Local Storage 1];
-    F -- Stores Encrypted Chunks --> I[Local Storage 2];
-    G -- Stores Encrypted Chunks --> J[Local Storage N];
+    subgraph Master Node
+        A[gRPC Service]
+        B{In-Memory Metadata<br>(Files, Chunks, Locations)}
+        C[(Operation Log<br>& Checkpoints)]
+        D[(PostgreSQL DB<br>Agent Info & Incentives)]
+    end
+
+    subgraph User
+        E[Application / Uploader]
+    end
+    
+    subgraph Storage Agents
+        F[Agent 1]
+        G[Agent 2]
+        H[Agent N...]
+    end
+
+    E -- 1. Get File Manifest --> A
+    A -- 2. Read from RAM --> B
+    A -- 3. Return Manifest --> E
+    E -- 4. Read/Write Chunks --> F
+    E -- 4. Read/Write Chunks --> G
+    E -- 4. Read/Write Chunks --> H
+
+    A -- Manages --> D
+    B -- Persists to --> C
+    A -- Heartbeats & Instructions --> F
+    A -- Heartbeats & Instructions --> G
+    A -- Heartbeats & Instructions --> H
 ```
 
-## ✨ Key Features
+---
 
-  - **Decentralized Storage**: Leverages a distributed network of nodes for high availability, redundancy, and scalability.
-  - **Incentive System**: Rewards users with credits or tokens for lending their unused storage space to the network.
-  - **Secure Data Handling**: Implements client-side end-to-end encryption, data sharding, and secure networking protocols to protect user data.
-  - **Fault Tolerance**: Achieves high durability through intelligent data replication and automated failover mechanisms that re-replicate data from failing nodes.
-  - **User Dashboard**: Provides an intuitive web interface for managing storage, monitoring earnings, and performing file operations with ease.
+## ✨ **Key Features**
 
-## 🛠️ Technology Stack
+* ⚡ **High-Performance Metadata:**
+  Master node stores all file and chunk metadata in **RAM** for ultra-fast lookups.
 
-  - **Backend (Master Node)**: **Go** (for high performance and concurrency)
-  - **Agent (Node Client)**: **Go** (for creating lightweight, cross-platform binaries)
-  - **Frontend**: **React** (Next.js) + **TailwindCSS** / **Chakra UI**
-  - **Database**: **PostgreSQL** (for relational metadata) / **Redis** (for caching & queues)
-  - **Communication**: **gRPC** (for internal services) & **REST API** (for frontend)
-  - **Infrastructure**: **Docker**, **Docker Compose**, **Kubernetes**, **Terraform**, **GitHub Actions**
-  - **Monitoring**: **Prometheus**, **Grafana**, **Loki**
+* 🛡️ **Fault Tolerance:**
+  Chunk **replication** ensures data availability and resilience against agent failures.
 
-## 🗺️ Project Roadmap (2-Month Plan)
+* 🔐 **Data Integrity:**
+  Each chunk is validated using **SHA-256 checksums** to detect corruption.
 
-\<details\>
-\<summary\>\<strong\>Click to expand the 8-week development plan\</strong\>\</summary\>
+* 📦 **Efficient Chunking:**
+  Files are split into **fixed-size chunks (e.g., 64MB)**, enabling **parallel uploads** and **resumable transfers**.
 
-### **Week 1-2: Project Setup & Core Design**
+* 💰 **Incentive System:**
+  Agents are tracked in a **PostgreSQL database**, setting the foundation for future **storage-based reward mechanisms**.
 
-  - [x] Define system architecture and component boundaries.
-  - [x] Research existing distributed storage protocols (IPFS, Sia, Storj).
-  - [x] Set up monorepo structure with `master-node/`, `agent/`, `frontend/`, `infra/`.
-  - [x] Design data models and API contracts using OpenAPI/gRPC specs.
-  - [x] Finalize core technology stack.
+---
 
-### **Week 3: Master Node MVP**
+## 🧰 **Technology Stack**
 
-  - [x] Implement registration and JWT-based authentication for agents.
-  - [ ] Implement REST/gRPC API endpoints for:
-      - Agent heartbeat and status reporting.
-      - Storage registration and allocation.
-      - File upload/download initiation.
-  - [ ] Develop metadata storage logic using PostgreSQL.
-  - [ ] Create a basic CLI for administrative actions (e.g., listing nodes).
+| Layer                        | Technology                                      |
+| ---------------------------- | ----------------------------------------------- |
+| **Master Node (Backend)**    | Go                                              |
+| **Agent (Client)**           | Go (with Survey CLI)                            |
+| **Metadata Store**           | In-memory store + Operation Log + Checkpointing |
+| **Agent/Incentive DB**       | PostgreSQL                                      |
+| **Communication**            | gRPC                                            |
+| **Infrastructure & Testing** | Docker, Docker Compose                          |
 
-### **Week 4: Agent MVP**
+---
 
-  - [ ] Build a cross-platform CLI/daemon for the node client in Go.
-  - [ ] Implement agent registration and periodic heartbeats with the master node.
-  - [ ] Handle storage offers, reservations, and the physical storage of file chunks.
-  - [ ] Implement local encryption for storing file chunks at rest.
-  - [ ] Add automated startup and error handling logic.
+## 🗺️ **Project Roadmap**
 
-### **Week 5: Frontend MVP**
+<details>
+<summary><strong>Click to expand the detailed plan</strong></summary>
 
-  - [ ] Set up user authentication (JWT/OAuth).
-  - [ ] Build a dashboard for:
-      - Account management and profile settings.
-      - Viewing available/used storage metrics.
-      - A simple UI for file uploads and downloads.
-      - Overview of earnings and incentives.
-  - [ ] Integrate frontend components with the master node APIs.
+### **Week 1–3: Core Design & Authentication**
 
-### **Week 6: Infra & Orchestration**
+* ✅ Research distributed file system architectures
+* ✅ Design modular in-memory metadata management system
+* ✅ Set up monorepo and gRPC API contracts
+* ✅ Implement agent registration with JWT-based authentication
+* ✅ Implement automatic token refresh mechanism
 
-  - [ ] Dockerize all components (`master-node`, `agent`, `frontend`).
-  - [ ] Write `docker-compose.yml` for local development.
-  - [ ] Set up a basic monitoring stack (Prometheus, Grafana).
-  - [ ] Implement a CI/CD pipeline using GitHub Actions for building and testing.
+---
 
-### **Week 7: Advanced Features & Security**
+### **Week 4: Agent & Registration MVP**
 
-  - [ ] Implement file sharding, replication, and reassembly logic in the master node and clients.
-  - [ ] Enforce end-to-end encryption for data in transit (TLS) and at rest (AES-256).
-  - [ ] Develop a node scoring algorithm for fair allocation and incentive calculation.
-  - [ ] Add basic security measures like API rate limiting.
+* ✅ Build cross-platform agent CLI in Go
+* ✅ Implement interactive registration via MAC address & local config
+* ✅ Implement agent heartbeat mechanism
 
-### **Week 8: Testing, Polish & Documentation**
+---
 
-  - [ ] Write comprehensive unit, integration, and end-to-end tests.
-  - [ ] Conduct load and fault-tolerance testing (e.g., simulate node failures).
-  - [ ] Refine the frontend UX/UI and add helpful dashboard visualizations.
-  - [ ] Write detailed documentation for users, node operators, and contributors.
-  - [ ] Prepare for a public beta/demo release.
+### **Week 5: In-Memory Metadata System**
 
-\</details\>
+* ☐ Implement in-memory store for file/chunk metadata
+* ☐ Implement durable append-only operation log
+* ☐ Implement checkpointing for fast master recovery
+* ☐ Integrate metadata manager into gRPC service
 
-## 📂 Directory Structure
+---
 
+### **Week 6: Chunking & Upload Workflow**
+
+* ☐ Implement 3-step upload (InitiateUpload → UploadChunk → FinalizeUpload)
+* ☐ Implement client-side chunking with SHA-256 checksums
+* ☐ Implement master’s agent selection for chunk placement
+
+---
+
+### **Week 7: Re-Replication & Fault Tolerance**
+
+* ☐ Detect under-replicated chunks from heartbeats
+* ☐ Instruct re-replication across healthy agents
+* ☐ Add checksum verification to detect corruption
+
+---
+
+### **Week 8: Testing & Simulation**
+
+* ☐ Write `docker-compose.yml` for multi-agent simulation
+* ☐ Create automated upload benchmark harness
+* ☐ Perform load testing (100+ agents)
+* ☐ Document architecture, APIs, and setup instructions
+
+</details>
+
+---
+
+## 🚀 **Getting Started**
+
+### **Prerequisites**
+
+* Go 1.22+
+* Docker & Docker Compose
+* PostgreSQL 14+
+
+---
+
+### **Clone the Repository**
+
+```bash
+git clone https://github.com/Ayush-Vish/CloudSync.git
+cd CloudSync
 ```
-CloudSync/
-│
-├── master-node/      # Backend service for orchestration (Go)
-├── agent/            # Node client software (Go)
-├── frontend/         # Web dashboard (React)
-├── infra/            # Deployment & infrastructure scripts (Docker, K8s)
-├── docs/             # Specifications, architecture, and API documentation
-└── README.md
+
+---
+
+### **Start the Master Node & Database**
+
+```bash
+make run-master
 ```
 
-## 🚀 Getting Started
+This starts the **master server** and a **PostgreSQL instance**.
 
-### Prerequisites
+---
 
-  - Go `1.22`+
-  - Node.js `20`+
-  - Docker & Docker Compose
-  - PostgreSQL `14`+
+### **Register a New Agent**
 
-### Running Locally
+In a separate terminal:
 
-1.  **Clone the repository**
+```bash
+make run-agent ARGS="register"
+```
 
-    ```sh
-    git clone https://github.com/Ayush-Vish/CloudSync.git
-    cd CloudSync
-    ```
+You’ll be guided through an **interactive registration** workflow.
 
-2.  **Run the entire stack using Docker Compose**
-    This will build and start the master node, the database, and the frontend.
+---
 
-    ```sh
-    docker-compose up --build
-    ```
+### **Start the Agent**
 
-3.  **Access the Frontend**
+Once registered, start the agent and begin sending heartbeats:
 
-      - Open your browser and navigate to `http://localhost:3000`.
+```bash
+make run-agent ARGS="start"
+```
 
-4.  **Join the Network as a Storage Agent**
+---
 
-      - First, build the agent binary:
-        ```sh
-        cd agent
-        go build -o cloudsync-agent .
-        ```
-      - Register your agent with the master node running on your local machine:
-        ```sh
-        ./cloudsync-agent register --api-url http://localhost:8080 --storage-path /path/to/your/storage
-        ```
-      - Once registered, start the agent to begin offering storage:
-        ```sh
-        ./cloudsync-agent start
-        ```
+## 🧩 **Summary**
 
+| Component       | Language   | Role                                    |
+| --------------- | ---------- | --------------------------------------- |
+| **Master Node** | Go         | Metadata, coordination, fault detection |
+| **Agent**       | Go         | Storage, replication, heartbeats        |
+| **DB**          | PostgreSQL | Agent tracking and incentive records    |
+| **Comm**        | gRPC       | High-performance RPC communication      |
+| **Infra**       | Docker     | Simulated multi-node deployment         |
 
-## References
-
-1. https://www.acupofcode.me/2021/01/designing-distributed-file-storage.html
-
-## 🤝 Contributing
-
-Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-1.  Fork the Project.
-2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
-4.  Push to the Branch (`git push origin feature/AmazingFeature`).
-5.  Open a Pull Request.
-
-Please ensure your code is well-tested and follows the existing code style.
-
-## 📜 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
------
+---
 
