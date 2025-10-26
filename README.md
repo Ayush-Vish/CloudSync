@@ -1,5 +1,8 @@
 # ☁️ **CloudSync: A Distributed Storage Cloud**
 
+![alt text](image.png)
+
+
 **CloudSync** is a distributed cloud storage solution that enables users to **lend their unused storage space**, creating a **decentralized, scalable, and secure storage network**.
 It is designed as a **distributed file system** for large-scale, data-intensive applications — offering **fault tolerance**, **high aggregate performance**, and **metadata efficiency**.
 
