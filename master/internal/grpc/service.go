@@ -3,13 +3,17 @@ package grpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net"
 	"time"
 
 	"github.com/Ayush-Vish/CloudSync/master/internal/auth"
+	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
+	"github.com/Ayush-Vish/CloudSync/master/internal/metadata"
 	"github.com/Ayush-Vish/CloudSync/master/internal/models"
 	pb "github.com/Ayush-Vish/CloudSync/proto"
+	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
@@ -18,7 +22,9 @@ import (
 
 type CloudSyncService struct {
 	pb.UnimplementedCloudSyncServer
-	DB *gorm.DB
+	DB              *gorm.DB
+	MetadataManager *metadata.Manager
+	AgentManager    *cluster.AgentManager
 }
 
 func (s *CloudSyncService) Ping(ctx context.Context, req *pb.PingRequest) (*pb.PingReply, error) {
@@ -93,48 +99,6 @@ func (s *CloudSyncService) RegisterAgent(ctx context.Context, req *pb.RegisterAg
 	}, nil
 }
 
-func (s *CloudSyncService) Heartbeat(ctx context.Context, req *pb.HeartbeatRequest) (*pb.HeartbeatResponse, error) {
-	agentID, ok := ctx.Value("agent_id").(string)
-	if !ok || agentID == "" {
-		// This should be caught by the interceptor, but it's a good safeguard.
-		return nil, status.Error(codes.Unauthenticated, "agent ID not found in context")
-	}
-
-	log.Printf("Heartbeat received from agent: %s", agentID)
-
-	// Get the agent's current IP address from the connection metadata.
-	var agentIP *string
-	p, ok := peer.FromContext(ctx)
-	if ok {
-		host, _, err := net.SplitHostPort(p.Addr.String())
-		if err == nil {
-			agentIP = &host
-		}
-	}
-
-	// --- Core Logic: Update the agent's record in the database ---
-	now := time.Now()
-	res := s.DB.Model(&models.Agent{}).Where("id = ?", agentID).Updates(models.Agent{
-		Status:        models.StatusActive,  // Mark the agent as active
-		LastHeartbeat: &now,                 // Update the last heartbeat timestamp
-		StorageUsed:   req.GetStorageUsed(), // Update the reported storage usage
-		LastKnownIP:   agentIP,              // Update the last known IP address
-	})
-
-	if res.Error != nil {
-		log.Printf("ERROR: Failed to update heartbeat for agent %s: %v", agentID, res.Error)
-		return nil, status.Error(codes.Internal, "failed to update agent status")
-	}
-
-	if res.RowsAffected == 0 {
-		log.Printf("WARN: Heartbeat from unknown agent ID: %s. Agent may need to re-register.", agentID)
-		return nil, status.Error(codes.NotFound, "agent not found")
-	}
-
-	return &pb.HeartbeatResponse{
-		Message: "Acknowledged",
-	}, nil
-}
 func (s *CloudSyncService) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenResponse, error) {
 	agentID := req.GetAgentId()
 	if agentID == "" {
@@ -162,5 +126,73 @@ func (s *CloudSyncService) RefreshToken(ctx context.Context, req *pb.RefreshToke
 
 	return &pb.RefreshTokenResponse{
 		NewAgentToken: tokenString,
+	}, nil
+}
+func (s *CloudSyncService) Heartbeat(ctx context.Context, req *pb.HeartbeatRequest) (*pb.HeartbeatResponse, error) {
+	agentID, ok := ctx.Value("agent_id").(string)
+	if !ok || agentID == "" {
+		return nil, status.Error(codes.Unauthenticated, "agent ID not found in context")
+	}
+
+	// 1. Get IP from context
+	p, _ := peer.FromContext(ctx)
+	agentIP, _, _ := net.SplitHostPort(p.Addr.String())
+
+	// 2. Determine HTTP Address
+	// If the agent didn't send one (old version), guess port 8080
+	httpAddr := req.GetAgentHttpAddress()
+	if httpAddr == "" {
+		httpAddr = fmt.Sprintf("http://%s:8080", agentIP)
+	}
+
+	// 3. Update Cluster Manager (In-Memory)
+	s.AgentManager.RegisterHeartbeat(agentID, httpAddr, req.GetStorageUsed())
+
+	// 4. Update Database (Persistent)
+	now := time.Now()
+	// Note: We use a non-blocking update or just update status to avoid DB locking on every heartbeat
+	go func() {
+		s.DB.Model(&models.Agent{}).Where("id = ?", agentID).Updates(models.Agent{
+			Status:        models.StatusActive,
+			LastHeartbeat: &now,
+			StorageUsed:   req.GetStorageUsed(),
+			LastKnownIP:   &agentIP,
+		})
+	}()
+
+	return &pb.HeartbeatResponse{Message: "Acknowledged"}, nil
+}
+
+// NEW: Initiate Upload Handler
+func (s *CloudSyncService) InitiateUpload(ctx context.Context, req *pb.InitiateUploadRequest) (*pb.InitiateUploadResponse, error) {
+	// 1. Ask Cluster Manager for 3 agents (Replication Factor = 3)
+	// For MVP, we just ask for 1 to get it working first
+	agents, err := s.AgentManager.SelectAgents(1)
+	if err != nil {
+		log.Printf("Allocation failed: %v", err)
+		return nil, status.Errorf(codes.Unavailable, "no agents available: %v", err)
+	}
+
+	// 2. Generate a secure token (UUID for now)
+	uploadToken := uuid.New().String()
+	fileID := uuid.New().String()
+	chunkID := uuid.New().String()
+
+	// 3. Prepare the response
+	// We assume the file fits in 1 chunk for now (MVP)
+	chunkEntry := &pb.ChunkEntry{
+		ChunkId:              chunkID,
+		ChunkIndex:           0,
+		PrimaryAgentHttpAddr: agents[0].HTTPAddress, // Browser will PUT to this URL
+		UploadToken:          uploadToken,
+	}
+
+	log.Printf("Allocated upload %s to agent %s (%s)", fileID, agents[0].ID, agents[0].HTTPAddress)
+
+	// TODO: Save this metadata to your In-Memory Metadata Store (Next Task)
+
+	return &pb.InitiateUploadResponse{
+		FileId: fileID,
+		Chunks: []*pb.ChunkEntry{chunkEntry},
 	}, nil
 }

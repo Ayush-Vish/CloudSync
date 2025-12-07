@@ -2,36 +2,39 @@ syntax = "proto3";
 
 package cloudsync;
 
-// match your module path here
-option go_package = "./proto";
+option go_package = "github.com/Ayush-Vish/CloudSync/proto";
 
 service CloudSync {
+  // Agent Lifecycle
   rpc Ping (PingRequest) returns (PingReply);
   rpc SayHello (HelloRequest) returns (HelloReply);
   rpc RegisterAgent (RegisterAgentRequest) returns (RegisterAgentResponse);
   rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+
+  // Upload Orchestration
+  // Client asks: "Where do I put this file?"
+  rpc InitiateUpload(InitiateUploadRequest) returns (InitiateUploadResponse);
+  
+  // (We remove UploadChunk from here because in Hybrid mode, 
+  // the Browser talks HTTP to the Agent directly, not gRPC to Master)
 }
+
+// --- Messages ---
 
 message PingRequest {}
+message PingReply { string message = 1; }
+
 message HeartbeatRequest {
   string agent_id = 1;
-  uint64 storage_used = 2; 
+  uint64 storage_used = 2;
+  // NEW: The HTTP address the browser can connect to (e.g. "http://192.168.1.5:8080")
+  string agent_http_address = 3; 
 }
-message HeartbeatResponse {
-  string message = 1;
-}
-message PingReply {
-  string message = 1;
-}
+message HeartbeatResponse { string message = 1; }
 
-message HelloRequest {
-  string name = 1;
-}
-
-message HelloReply {
-  string message = 1;
-}
+message HelloRequest { string name = 1; }
+message HelloReply { string message = 1; }
 
 message RegisterAgentRequest {
   uint64 total_storage_offered = 1;
@@ -39,20 +42,35 @@ message RegisterAgentRequest {
   uint64 initial_uptime = 3;
   string mac_address = 4;
 }
-
 message RegisterAgentResponse {
-  string agent_id =1 ;
+  string agent_id = 1;
   string agent_token = 2;
   string message = 3;
-
 }
 
-message RefreshTokenRequest {
-  // The agent's permanent unique ID.
-  string agent_id = 1;
+message RefreshTokenRequest { string agent_id = 1; }
+message RefreshTokenResponse { string new_agent_token = 1; }
+
+// --- Upload Messages ---
+
+message InitiateUploadRequest {
+  string filename = 1;
+  uint64 file_size = 2;
 }
 
-// NEW: Response containing the new token.
-message RefreshTokenResponse {
-  string new_agent_token = 1;
+message InitiateUploadResponse {
+  string file_id = 1;
+  // List of chunks and which agents to send them to
+  repeated ChunkEntry chunks = 2;
+}
+
+message ChunkEntry {
+  string chunk_id = 1;
+  int32 chunk_index = 2;
+  
+  // The HTTP URL for the browser to upload to (Primary Agent)
+  string primary_agent_http_addr = 3;
+  
+  // A temporary token the Browser sends to the Agent to prove permission
+  string upload_token = 4;
 }

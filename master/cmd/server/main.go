@@ -8,11 +8,9 @@ import (
 )
 
 func main() {
-	fmt.Println("Hello from server")
+	fmt.Println(">> CloudSync Master Node Starting...")
 
 	if err := internal.Run(); err != nil {
 		log.Fatalf("Server exited with error: %v", err)
 	}
-	
-
 }

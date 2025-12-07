@@ -1,9 +1,11 @@
+Here is the revised `README.md`.
+
 # ☁️ **CloudSync: A Distributed Storage Cloud**
 
 ![alt text](image.png)
 
-
 **CloudSync** is a distributed cloud storage solution that enables users to **lend their unused storage space**, creating a **decentralized, scalable, and secure storage network**.
+
 It is designed as a **distributed file system** for large-scale, data-intensive applications — offering **fault tolerance**, **high aggregate performance**, and **metadata efficiency**.
 
 ---
@@ -13,187 +15,172 @@ It is designed as a **distributed file system** for large-scale, data-intensive 
 CloudSync is composed of two primary components:
 
 ### 🧠 **Master Node (Go)**
-
 The **control plane** of the entire system.
-
-* Responsible for all **file system metadata**.
-* Handles **agent health monitoring**, **chunk placement**, and **security**.
-* Does **not** handle file data directly (avoiding bottlenecks).
+* Responsible for **file system metadata** (Namespace, Chunk mappings).
+* Handles **agent health monitoring**, **load balancing**, and **access control**.
+* **Crucial:** It acts as a coordinator only. It does **not** process file data, preventing network bottlenecks.
 
 ### 💾 **Agent Node (Go Client)**
-
-A **lightweight client** that runs on user-provided machines.
-
-* Manages the **physical storage** of file chunks on its local disk.
-* Communicates with the master via **heartbeats**.
-* Performs **data transfers** as instructed by the master.
+The **storage engine** running on user machines.
+* **Hybrid Server:** Runs both a **gRPC Server** (for internal pipeline) and an **HTTP Server** (for direct browser uploads).
+* Manages **physical storage** of chunks on local disk.
+* Performs **data pipelining** to replicate data to other agents.
 
 ---
 
 ## 🏗️ **System Architecture**
 
-The architecture **separates metadata management** from **data flow**.
+The architecture utilizes a **Hybrid Protocol Approach** to maximize performance and browser compatibility.
 
-* The master keeps all file metadata **in-memory** for high-speed lookups.
-* **Durability** is ensured through a **persistent operation log** and **periodic checkpointing**.
-* Agent information (for identity and incentives) is persisted in **PostgreSQL**.
+1.  **Control Plane (gRPC/HTTP):** The Master keeps metadata in **RAM** and logs to disk.
+2.  **Data Plane (HTTP):** Browsers upload **directly** to Agents (Signed URLs), bypassing the Master.
+3.  **Replication Plane (gRPC):** Agents pipeline data to other Agents using high-performance streams.
 
 ```mermaid
 graph TD
     subgraph Master Node
-        A[gRPC Service]
-        B{In-Memory Metadata<br>(Files, Chunks, Locations)}
-        C[(Operation Log<br>& Checkpoints)]
-        D[(PostgreSQL DB<br>Agent Info & Incentives)]
+        A[Control Plane]
+        B{In-Memory Metadata}
+        C[(Operation Log)]
+        D[(PostgreSQL DB)]
     end
 
     subgraph User
-        E[Application / Uploader]
+        E[Browser / Client]
     end
     
-    subgraph Storage Agents
-        F[Agent 1]
-        G[Agent 2]
-        H[Agent N...]
+    subgraph Storage Cluster
+        F[Agent 1 <br> (HTTP + gRPC)]
+        G[Agent 2 <br> (gRPC)]
+        H[Agent N <br> (gRPC)]
     end
 
-    E -- 1. Get File Manifest --> A
-    A -- 2. Read from RAM --> B
-    A -- 3. Return Manifest --> E
-    E -- 4. Read/Write Chunks --> F
-    E -- 4. Read/Write Chunks --> G
-    E -- 4. Read/Write Chunks --> H
+    %% Flow
+    E -- 1. Request Upload (HTTP) --> A
+    A -- 2. Return Target Agent IP + Token --> E
+    
+    E -- 3. Direct Upload (HTTP/REST) --> F
+    F -- 4. Pipeline Replication (gRPC) --> G
+    G -- 4. Pipeline Replication (gRPC) --> H
 
-    A -- Manages --> D
+    %% Internal
+    A -- Manages Identity --> D
     B -- Persists to --> C
-    A -- Heartbeats & Instructions --> F
-    A -- Heartbeats & Instructions --> G
-    A -- Heartbeats & Instructions --> H
-```
+    F -.-> |Heartbeat| A
+    G -.-> |Heartbeat| A
+    H -.-> |Heartbeat| A
+````
 
----
+-----
 
 ## ✨ **Key Features**
 
-* ⚡ **High-Performance Metadata:**
-  Master node stores all file and chunk metadata in **RAM** for ultra-fast lookups.
+  * ⚡ **Zero-Bottleneck Transfers:**
+    Clients upload directly to Storage Agents via HTTP. The Master Node never touches the data payload, allowing infinite horizontal scaling.
 
-* 🛡️ **Fault Tolerance:**
-  Chunk **replication** ensures data availability and resilience against agent failures.
+  * 🚀 **Hybrid Protocol Stack:**
 
-* 🔐 **Data Integrity:**
-  Each chunk is validated using **SHA-256 checksums** to detect corruption.
+      * **HTTP** for universal browser compatibility.
+      * **gRPC** for high-speed, low-latency internal communication between nodes.
 
-* 📦 **Efficient Chunking:**
-  Files are split into **fixed-size chunks (e.g., 64MB)**, enabling **parallel uploads** and **resumable transfers**.
+  * 🧠 **High-Performance Metadata:**
+    Master node stores all file system structure in **RAM** (GFS-style) for millisecond-latency lookups.
 
-* 💰 **Incentive System:**
-  Agents are tracked in a **PostgreSQL database**, setting the foundation for future **storage-based reward mechanisms**.
+  * 🛡️ **Fault Tolerance:**
+    Data is **pipelined** to multiple agents immediately. If one agent fails, the Master detects it via heartbeats and triggers auto-replication.
 
----
+  * 💰 **Incentive System:**
+    Agents are tracked in **PostgreSQL**, laying the foundation for a marketplace where users earn credits for sharing storage.
+
+-----
 
 ## 🧰 **Technology Stack**
 
 | Layer                        | Technology                                      |
 | ---------------------------- | ----------------------------------------------- |
-| **Master Node (Backend)**    | Go                                              |
-| **Agent (Client)**           | Go (with Survey CLI)                            |
-| **Metadata Store**           | In-memory store + Operation Log + Checkpointing |
-| **Agent/Incentive DB**       | PostgreSQL                                      |
-| **Communication**            | gRPC                                            |
-| **Infrastructure & Testing** | Docker, Docker Compose                          |
+| **Master Node** | Go (Gin + gRPC)                                 |
+| **Agent Node** | Go (Native HTTP + gRPC Server)                  |
+| **Metadata Store** | In-memory store + Operation Log + Checkpointing |
+| **Identity DB** | PostgreSQL                                      |
+| **Communication** | Hybrid (HTTP/1.1 for Clients, gRPC for Cluster) |
+| **Infrastructure** | Docker, Docker Compose                          |
 
----
+-----
 
 ## 🗺️ **Project Roadmap**
 
-<details>
-<summary><strong>Click to expand the detailed plan</strong></summary>
+
 
 ### **Week 1–3: Core Design & Authentication**
 
-* ✅ Research distributed file system architectures
-* ✅ Design modular in-memory metadata management system
-* ✅ Set up monorepo and gRPC API contracts
-* ✅ Implement agent registration with JWT-based authentication
-* ✅ Implement automatic token refresh mechanism
+  * ✅ Research GFS and distributed architectures
+  * ✅ Design modular in-memory metadata system
+  * ✅ Implement Agent Registration (JWT Auth & MAC Address check)
+  * ✅ Implement Heartbeat mechanism
 
----
+-----
 
-### **Week 4: Agent & Registration MVP**
+### **Week 4: Agent MVP**
 
-* ✅ Build cross-platform agent CLI in Go
-* ✅ Implement interactive registration via MAC address & local config
-* ✅ Implement agent heartbeat mechanism
+  * ✅ Build CLI with interactive setup (`survey`)
+  * ✅ Implement basic gRPC connectivity
+  * ✅ Implement Self-Update/Install service
 
----
+-----
 
-### **Week 5: In-Memory Metadata System**
+### **Week 5: In-Memory Metadata Engine**
 
-* ☐ Implement in-memory store for file/chunk metadata
-* ☐ Implement durable append-only operation log
-* ☐ Implement checkpointing for fast master recovery
-* ☐ Integrate metadata manager into gRPC service
+  * ☐ Implement `metadata.Manager` (In-Memory Store)
+  * ☐ Implement `OperationLog` (Append-only persistence)
+  * ☐ Implement `Checkpoint` system for crash recovery
+  * ☐ Wire Metadata Engine into Master
 
----
+-----
 
-### **Week 6: Chunking & Upload Workflow**
+### **Week 6: Hybrid Upload Workflow**
 
-* ☐ Implement 3-step upload (InitiateUpload → UploadChunk → FinalizeUpload)
-* ☐ Implement client-side chunking with SHA-256 checksums
-* ☐ Implement master’s agent selection for chunk placement
+  * ☐ **Master:** Implement `InitiateUpload` (Agent Selection logic)
+  * ☐ **Agent:** Implement **HTTP Server** for direct browser uploads
+  * ☐ **Agent:** Implement **gRPC Stream** for Agent-to-Agent pipelining
+  * ☐ **Client:** Create test harness for Direct HTTP Uploads
 
----
+-----
 
-### **Week 7: Re-Replication & Fault Tolerance**
+### **Week 7: Fault Tolerance**
 
-* ☐ Detect under-replicated chunks from heartbeats
-* ☐ Instruct re-replication across healthy agents
-* ☐ Add checksum verification to detect corruption
+  * ☐ Detect dead agents via Heartbeat timeouts
+  * ☐ Implement "ReplicateChunk" RPC (Master orders Agent A to copy to Agent B)
+  * ☐ Add checksum verification (SHA-256) on storage
 
----
+-----
 
-### **Week 8: Testing & Simulation**
+### **Week 8: Simulation & Polish**
 
-* ☐ Write `docker-compose.yml` for multi-agent simulation
-* ☐ Create automated upload benchmark harness
-* ☐ Perform load testing (100+ agents)
-* ☐ Document architecture, APIs, and setup instructions
+  * ☐ Docker Compose for 100-node simulation
+  * ☐ Load testing (Network saturation tests)
+  * ☐ Final Documentation
 
-</details>
 
----
+
+-----
 
 ## 🚀 **Getting Started**
 
 ### **Prerequisites**
 
-* Go 1.22+
-* Docker & Docker Compose
-* PostgreSQL 14+
+  * Go 1.22+
+  * Docker & Docker Compose
+  * PostgreSQL 14+
 
----
-
-### **Clone the Repository**
-
-```bash
-git clone https://github.com/Ayush-Vish/CloudSync.git
-cd CloudSync
-```
-
----
-
-### **Start the Master Node & Database**
+### **1. Start the Master Node & Database**
 
 ```bash
 make run-master
 ```
 
-This starts the **master server** and a **PostgreSQL instance**.
+This spins up the Coordinator and the Identity Database.
 
----
-
-### **Register a New Agent**
+### **2. Register a New Agent**
 
 In a separate terminal:
 
@@ -201,29 +188,27 @@ In a separate terminal:
 make run-agent ARGS="register"
 ```
 
-You’ll be guided through an **interactive registration** workflow.
+Follow the interactive prompt to set your storage path and quota.
 
----
-
-### **Start the Agent**
-
-Once registered, start the agent and begin sending heartbeats:
+### **3. Start the Agent**
 
 ```bash
 make run-agent ARGS="start"
 ```
 
----
+The Agent will start two servers:
+
+1.  **gRPC (Port 50052):** For communicating with Master and other Agents.
+2.  **HTTP (Port 8080):** For accepting file uploads from Browsers.
+
+-----
 
 ## 🧩 **Summary**
 
-| Component       | Language   | Role                                    |
-| --------------- | ---------- | --------------------------------------- |
-| **Master Node** | Go         | Metadata, coordination, fault detection |
-| **Agent**       | Go         | Storage, replication, heartbeats        |
-| **DB**          | PostgreSQL | Agent tracking and incentive records    |
-| **Comm**        | gRPC       | High-performance RPC communication      |
-| **Infra**       | Docker     | Simulated multi-node deployment         |
+| Component | Role | Protocol |
+| :--- | :--- | :--- |
+| **Master** | The Brain. Decisions, Metadata, Health. | gRPC (Internal), HTTP (API) |
+| **Agent** | The Muscle. Storage, Replication. | gRPC (Pipeline), HTTP (Uploads) |
+| **Browser** | The User. Uploads/Downloads. | HTTP (REST) |
 
----
-
+-----

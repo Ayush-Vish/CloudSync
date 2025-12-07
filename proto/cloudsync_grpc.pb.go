@@ -19,22 +19,27 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CloudSync_Ping_FullMethodName          = "/cloudsync.CloudSync/Ping"
-	CloudSync_SayHello_FullMethodName      = "/cloudsync.CloudSync/SayHello"
-	CloudSync_RegisterAgent_FullMethodName = "/cloudsync.CloudSync/RegisterAgent"
-	CloudSync_Heartbeat_FullMethodName     = "/cloudsync.CloudSync/Heartbeat"
-	CloudSync_RefreshToken_FullMethodName  = "/cloudsync.CloudSync/RefreshToken"
+	CloudSync_Ping_FullMethodName           = "/cloudsync.CloudSync/Ping"
+	CloudSync_SayHello_FullMethodName       = "/cloudsync.CloudSync/SayHello"
+	CloudSync_RegisterAgent_FullMethodName  = "/cloudsync.CloudSync/RegisterAgent"
+	CloudSync_Heartbeat_FullMethodName      = "/cloudsync.CloudSync/Heartbeat"
+	CloudSync_RefreshToken_FullMethodName   = "/cloudsync.CloudSync/RefreshToken"
+	CloudSync_InitiateUpload_FullMethodName = "/cloudsync.CloudSync/InitiateUpload"
 )
 
 // CloudSyncClient is the client API for CloudSync service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CloudSyncClient interface {
+	// Agent Lifecycle
 	Ping(ctx context.Context, in *PingRequest, opts ...grpc.CallOption) (*PingReply, error)
 	SayHello(ctx context.Context, in *HelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
 	RegisterAgent(ctx context.Context, in *RegisterAgentRequest, opts ...grpc.CallOption) (*RegisterAgentResponse, error)
 	Heartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
+	// Upload Orchestration
+	// Client asks: "Where do I put this file?"
+	InitiateUpload(ctx context.Context, in *InitiateUploadRequest, opts ...grpc.CallOption) (*InitiateUploadResponse, error)
 }
 
 type cloudSyncClient struct {
@@ -95,15 +100,29 @@ func (c *cloudSyncClient) RefreshToken(ctx context.Context, in *RefreshTokenRequ
 	return out, nil
 }
 
+func (c *cloudSyncClient) InitiateUpload(ctx context.Context, in *InitiateUploadRequest, opts ...grpc.CallOption) (*InitiateUploadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InitiateUploadResponse)
+	err := c.cc.Invoke(ctx, CloudSync_InitiateUpload_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CloudSyncServer is the server API for CloudSync service.
 // All implementations must embed UnimplementedCloudSyncServer
 // for forward compatibility.
 type CloudSyncServer interface {
+	// Agent Lifecycle
 	Ping(context.Context, *PingRequest) (*PingReply, error)
 	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
 	RegisterAgent(context.Context, *RegisterAgentRequest) (*RegisterAgentResponse, error)
 	Heartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
+	// Upload Orchestration
+	// Client asks: "Where do I put this file?"
+	InitiateUpload(context.Context, *InitiateUploadRequest) (*InitiateUploadResponse, error)
 	mustEmbedUnimplementedCloudSyncServer()
 }
 
@@ -128,6 +147,9 @@ func (UnimplementedCloudSyncServer) Heartbeat(context.Context, *HeartbeatRequest
 }
 func (UnimplementedCloudSyncServer) RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RefreshToken not implemented")
+}
+func (UnimplementedCloudSyncServer) InitiateUpload(context.Context, *InitiateUploadRequest) (*InitiateUploadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method InitiateUpload not implemented")
 }
 func (UnimplementedCloudSyncServer) mustEmbedUnimplementedCloudSyncServer() {}
 func (UnimplementedCloudSyncServer) testEmbeddedByValue()                   {}
@@ -240,6 +262,24 @@ func _CloudSync_RefreshToken_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudSync_InitiateUpload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InitiateUploadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudSyncServer).InitiateUpload(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudSync_InitiateUpload_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudSyncServer).InitiateUpload(ctx, req.(*InitiateUploadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CloudSync_ServiceDesc is the grpc.ServiceDesc for CloudSync service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +306,10 @@ var CloudSync_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RefreshToken",
 			Handler:    _CloudSync_RefreshToken_Handler,
+		},
+		{
+			MethodName: "InitiateUpload",
+			Handler:    _CloudSync_InitiateUpload_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
