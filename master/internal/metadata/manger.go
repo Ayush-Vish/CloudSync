@@ -45,6 +45,16 @@ func NewManager(dataDir string) (*Manager, error) {
 				store.CreatePendingFile(req.FileID, req.Filename, req.Size)
 			}
 
+		case OpAddChunk:
+			var req AddChunkMsg
+			if err := json.Unmarshal(entry.Data, &req); err == nil {
+				store.AddChunkToFile(req.FileID, req.ChunkID)
+			}
+		case OpCommitFile:
+			var req CommitFileMsg
+			if err := json.Unmarshal(entry.Data, &req); err == nil {
+				store.MarKFileAvailable(req.FileID)
+			}
 		}
 	})
 
@@ -71,4 +81,50 @@ func (m *Manager) CreatePendingFile(fileId, filename string, size uint64) error 
 
 func (m *Manager) FindFile(fileId string) (*FileNode, error) {
 	return m.store.GetFile(fileId)
+}
+func (m *Manager) ListFiles() []*FileNode {
+	return m.store.ListFiles()
+}
+
+type AddChunkMsg struct {
+	FileID  string `json:"file_id"`
+	ChunkID string `json:"chunk_id"`
+}
+
+// AddChunkToFile logs the intent and updates RAM
+func (m *Manager) AddChunkToFile(fileID, chunkID string) error {
+	// 1. Write to Log
+	msg := AddChunkMsg{FileID: fileID, ChunkID: chunkID}
+	if err := m.opLog.Append(OpAddChunk, msg); err != nil {
+		return err
+	}
+
+	// 2. Update Memory
+	return m.store.AddChunkToFile(fileID, chunkID)
+}
+
+type CommitFileMsg struct {
+	FileID string `json:"file_id"`
+}
+
+// CommitFile marks a file as ready for use
+func (m *Manager) CommitFile(fileID string) error {
+	// 1. Log to Disk
+	msg := CommitFileMsg{FileID: fileID}
+	if err := m.opLog.Append(OpCommitFile, msg); err != nil {
+		return err
+	}
+
+	// 2. Update RAM
+	return m.store.MarKFileAvailable(fileID)
+}
+
+func (s *Manager) GetChunk(ChunkID string) (*ChunkInfo, error) {
+	return s.store.GetChunk(ChunkID)
+}
+
+func (m *Manager) RegisterChunkLocation(chunkID, agentID string) {
+	// Note: This is ephemeral state (rebuilt on restart), so we usually
+	// don't need to OpLog it, but for a robust system, we trust the in-memory store.
+	m.store.RegisterChunkLocation(chunkID, agentID)
 }

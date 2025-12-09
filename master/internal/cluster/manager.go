@@ -16,6 +16,7 @@ type AgentManager struct {
 	agents map[string]*AgentInfo // AgentId -> AgentInfo
 	mu     sync.RWMutex
 }
+
 // Time Complexity : O(n) -> for SelectAgents
 // Space Complexity : O(n) -> for SelectAgents
 // TODO: optimize this Time and space Complexity.
@@ -53,4 +54,15 @@ func (am *AgentManager) SelectAgents(n int) ([]*AgentInfo, error) {
 	}
 
 	return candidates[:n], nil
+}
+
+func (am *AgentManager) GetAgentAddress(agentID string) (string, error) {
+	am.mu.RLock()
+	defer am.mu.RUnlock()
+
+	agent, exists := am.agents[agentID]
+	if !exists {
+		return "", fmt.Errorf("agent offline")
+	}
+	return agent.HTTPAddress, nil
 }

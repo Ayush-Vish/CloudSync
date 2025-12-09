@@ -96,8 +96,18 @@ export default function UploadPage() {
             // Wait for all parallel uploads to finish
             await Promise.all(uploadPromises);
 
+            addLog("Finalizing upload with Master...");
+            const completeRes = await fetch(`${MASTER_URL}/upload/complete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ file_id: file_id }) // Use the ID from earlier
+            });
+
+            if (!completeRes.ok) throw new Error("Failed to finalize upload");
+            // ------------------------------------
+
             setStatus('success');
-            addLog('🎉 File upload complete!');
+            addLog('🎉 File upload complete and verified!');
 
         } catch (err: any) {
             console.error(err);

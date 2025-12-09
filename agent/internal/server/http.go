@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -54,6 +55,7 @@ func corsMiddleware() gin.HandlerFunc {
 func (s *DataServer) registerRoutes() {
 	s.router.GET("/ping", func(c *gin.Context) { c.JSON(200, gin.H{"status": "online"}) })
 	s.router.PUT("/upload/:file_id", s.handleFileUpload)
+	s.router.GET("/download/:file_id", s.handleFileDownload)
 }
 
 func (s *DataServer) handleFileUpload(c *gin.Context) {
@@ -178,4 +180,23 @@ func (s *DataServer) startReplicationPipeline(fileID, localPath string, targets 
 
 func (s *DataServer) Start(addr string) error {
 	return s.router.Run(addr)
+}
+func (s *DataServer) handleFileDownload(c *gin.Context) {
+	fileID := c.Param("file_id")
+	if fileID == "" {
+		c.JSON(400, gin.H{"error": "File ID required"})
+		return
+	}
+
+	path := filepath.Join(s.storageRoot, fileID+".dat")
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		c.JSON(404, gin.H{"error": "Chunk not found on this agent"})
+		return
+	}
+
+	log.Printf("📤 Serving chunk: %s", fileID)
+
+	// We force it to be an attachment so browsers don't try to play partial video chunks
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s.dat", fileID))
+	c.File(path)
 }

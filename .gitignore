@@ -38,3 +38,6 @@ bin/
 node_modules
 .next
 
+*.dat
+*.log
+

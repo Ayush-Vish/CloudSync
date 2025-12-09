@@ -18,7 +18,6 @@ import (
 	"github.com/Ayush-Vish/CloudSync/agent/internal/config"
 	"github.com/Ayush-Vish/CloudSync/agent/internal/server"
 
-	// "github.com/Ayush-Vish/CloudSync/agent/internal/server" // Ensure this package exists!
 	"github.com/c2h5oh/datasize"
 	"github.com/shirou/gopsutil/v3/host"
 )
@@ -135,7 +134,6 @@ func handleInteractiveRegister(masterAddr string) {
 	if err != nil {
 		log.Fatalf("Could not determine MAC address: %v", err)
 	}
-
 	defaultPath, _ := getDefaultStoragePath()
 
 	answers := struct {
