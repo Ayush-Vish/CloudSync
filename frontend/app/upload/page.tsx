@@ -48,9 +48,10 @@ export default function UploadPage() {
 
             if (!initRes.ok) throw new Error(`Master rejected request: ${initRes.statusText}`);
 
+            // console.log(await initRes.json(     ))
             const { file_id, chunks } = await initRes.json();
             addLog(`Master allocated FileID: ${file_id}`);
-            addLog(`Received assignment for ${chunks.length} chunks.`);
+            // addLog(`Received assignment for ${chunks.length} chunks.`);
 
             setStatus('uploading');
 

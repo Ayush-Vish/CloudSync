@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"time"
 
 	"github.com/Ayush-Vish/CloudSync/master/internal/auth"
 	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
@@ -142,23 +141,23 @@ func (s *CloudSyncService) Heartbeat(ctx context.Context, req *pb.HeartbeatReque
 	// If the agent didn't send one (old version), guess port 8080
 	httpAddr := req.GetAgentHttpAddress()
 	if httpAddr == "" {
-		httpAddr = fmt.Sprintf("http://%s:8080", agentIP)
+		httpAddr = fmt.Sprintf("http://%s:5000", agentIP)
 	}
 
 	// 3. Update Cluster Manager (In-Memory)
 	s.AgentManager.RegisterHeartbeat(agentID, httpAddr, req.GetStorageUsed())
 
 	// 4. Update Database (Persistent)
-	now := time.Now()
+	// now := time.Now()
 	// Note: We use a non-blocking update or just update status to avoid DB locking on every heartbeat
-	go func() {
-		s.DB.Model(&models.Agent{}).Where("id = ?", agentID).Updates(models.Agent{
-			Status:        models.StatusActive,
-			LastHeartbeat: &now,
-			StorageUsed:   req.GetStorageUsed(),
-			LastKnownIP:   &agentIP,
-		})
-	}()
+	// go func() {
+	// 	s.DB.Model(&models.Agent{}).Where("id = ?", agentID).Updates(models.Agent{
+	// 		Status:        models.StatusActive,
+	// 		LastHeartbeat: &now,
+	// 		StorageUsed:   req.GetStorageUsed(),
+	// 		LastKnownIP:   &agentIP,
+	// 	})
+	// }()
 
 	return &pb.HeartbeatResponse{Message: "Acknowledged"}, nil
 }
