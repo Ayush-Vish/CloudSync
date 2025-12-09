@@ -24,8 +24,7 @@ import (
 )
 
 func main() {
-	// --- Docker Automation Check ---
-	// If running in Docker, we skip the CLI flags and manual input
+	// this is for docker simulation
 	if os.Getenv("AUTO_REGISTER") == "true" {
 		handleAutoStart()
 		return
@@ -204,10 +203,6 @@ func handleStart() {
 	runDaemon(cfg)
 }
 
-// ---------------------------------------------------------------------
-// 3. DAEMON LOGIC (Common for both modes)
-// ---------------------------------------------------------------------
-
 func runDaemon(cfg config.Config) {
 	// 1. Connect to Master (gRPC)
 	c, err := client.New(cfg, cfg.MasterURL)
@@ -215,15 +210,15 @@ func runDaemon(cfg config.Config) {
 		log.Fatalf("Failed to create gRPC client: %v", err)
 	}
 	defer c.Close()
-
+	// 2. Start gRPC Server (For Master Uploads)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	// 2. Start HTTP Data Server (For Browser Uploads)
 	dataServer := server.NewDataServer(cfg.StoragePath)
 	go func() {
-		log.Printf("🚀 Starting HTTP Data Server on :8081 (Storage: %s)", cfg.StoragePath)
-		if err := dataServer.Start(":8081"); err != nil {
+		log.Printf("🚀 Starting HTTP Data Server on :5000 (Storage: %s)", cfg.StoragePath)
+		if err := dataServer.Start(":5000"); err != nil {
 			log.Printf("HTTP Server Error: %v", err)
 			cancel()
 		}
@@ -243,21 +238,17 @@ func runDaemon(cfg config.Config) {
 	log.Println("Agent has stopped.")
 }
 
-// ---------------------------------------------------------------------
-// 4. UTILS
-// ---------------------------------------------------------------------
-
 func getMacAddress() (string, error) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
 		return "", err
 	}
-	for _, iface := range interfaces {
-		if iface.Flags&net.FlagLoopback != 0 || iface.Flags&net.FlagUp == 0 {
+	for _, ifaces := range interfaces {
+		if ifaces.Flags&net.FlagLoopback != 0 || ifaces.Flags&net.FlagUp == 0 {
 			continue
 		}
-		if iface.HardwareAddr.String() != "" {
-			return iface.HardwareAddr.String(), nil
+		if ifaces.HardwareAddr.String() != "" {
+			return ifaces.HardwareAddr.String(), nil
 		}
 	}
 	return "", fmt.Errorf("no suitable MAC address found")

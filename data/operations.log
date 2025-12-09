@@ -1,1 +1,4 @@
 {"type":"CREATE_FILE","timestamp":"2025-12-09T11:42:46.408875628+05:30","data":{"file_id":"2bbc9b3c-6166-41bb-a7ae-0c10627158ae","filename":"testfile.data","size":10485760}}
+{"type":"CREATE_FILE","timestamp":"2025-12-09T16:30:58.610764114+05:30","data":{"file_id":"aa56d14b-493e-4de2-b46a-b558c1694b08","filename":"archive.zip","size":50560288}}
+{"type":"CREATE_FILE","timestamp":"2025-12-09T16:38:30.631915771+05:30","data":{"file_id":"9fff109c-e3bc-43e1-8378-c7de6352c674","filename":"archive.zip","size":50560288}}
+{"type":"CREATE_FILE","timestamp":"2025-12-09T17:17:52.835294299+05:30","data":{"file_id":"3e1b0417-c79b-4ef7-82fa-55ebfb1ead42","filename":"Antigravity.exe","size":159334576}}

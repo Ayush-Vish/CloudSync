@@ -21,7 +21,6 @@ type DataServer struct {
 }
 
 func NewDataServer(storageRoot string) *DataServer {
-	// Force absolute path to fix the "/app" bug
 	absPath, err := filepath.Abs(storageRoot)
 	if err == nil {
 		storageRoot = absPath
