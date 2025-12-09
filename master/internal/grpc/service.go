@@ -163,34 +163,22 @@ func (s *CloudSyncService) Heartbeat(ctx context.Context, req *pb.HeartbeatReque
 	return &pb.HeartbeatResponse{Message: "Acknowledged"}, nil
 }
 
-// NEW: Initiate Upload Handler
 func (s *CloudSyncService) InitiateUpload(ctx context.Context, req *pb.InitiateUploadRequest) (*pb.InitiateUploadResponse, error) {
-	// 1. Ask Cluster Manager for 3 agents (Replication Factor = 3)
-	// For MVP, we just ask for 1 to get it working first
 	agents, err := s.AgentManager.SelectAgents(1)
 	if err != nil {
 		log.Printf("Allocation failed: %v", err)
 		return nil, status.Errorf(codes.Unavailable, "no agents available: %v", err)
 	}
-
-	// 2. Generate a secure token (UUID for now)
 	uploadToken := uuid.New().String()
 	fileID := uuid.New().String()
 	chunkID := uuid.New().String()
-
-	// 3. Prepare the response
-	// We assume the file fits in 1 chunk for now (MVP)
 	chunkEntry := &pb.ChunkEntry{
 		ChunkId:              chunkID,
 		ChunkIndex:           0,
-		PrimaryAgentHttpAddr: agents[0].HTTPAddress, // Browser will PUT to this URL
+		PrimaryAgentHttpAddr: agents[0].HTTPAddress,
 		UploadToken:          uploadToken,
 	}
-
 	log.Printf("Allocated upload %s to agent %s (%s)", fileID, agents[0].ID, agents[0].HTTPAddress)
-
-	// TODO: Save this metadata to your In-Memory Metadata Store (Next Task)
-
 	return &pb.InitiateUploadResponse{
 		FileId: fileID,
 		Chunks: []*pb.ChunkEntry{chunkEntry},

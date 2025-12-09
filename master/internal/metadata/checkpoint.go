@@ -8,28 +8,32 @@ import (
 )
 
 type Checkpointer struct {
-	mu   sync.Mutex
 	path string
+	mu   sync.Mutex // Why not RWMutex?
+	// Because we want to lock the entire store while saving.
+	// If we use RWMutex, we might end up with a partial checkpoint.
 }
 
 func NewCheckpointer(path string) *Checkpointer {
-	return &Checkpointer{path: path}
+	return &Checkpointer{
+		path: path,
+	}
 }
 
-// Save dumps the entire InMemoryStore to a binary file
+// Save the curr State of the InMeory Store in Disk as a Binary file.
 func (c *Checkpointer) Save(store *InMemoryStore) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-
-	// Atomic write: Write to temp file, then rename
-	tmpPath := c.path + ".tmp"
-	f, err := os.Create(tmpPath)
+	tempPath := c.path + ".tmp"
+	f, err := os.Create(tempPath)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-
-	store.mu.RLock() // Lock store for reading
+	// Why RLock?
+	// 1. We want to lock the entire store while saving.
+	// 2. If we use RWMutex, we might end up with a partial checkpoint.
+	store.mu.RLock()
 	encoder := gob.NewEncoder(f)
 	err = encoder.Encode(store.Files)
 	store.mu.RUnlock()
@@ -38,8 +42,7 @@ func (c *Checkpointer) Save(store *InMemoryStore) error {
 		return err
 	}
 
-	// Rename overwrites the old checkpoint atomically
-	return os.Rename(tmpPath, c.path)
+	return os.Rename(tempPath, c.path)
 }
 
 // Load reads the checkpoint into memory

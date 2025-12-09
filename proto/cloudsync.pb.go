@@ -21,6 +21,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// --- Lifecycle Messages ---
 type PingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -101,19 +102,106 @@ func (x *PingReply) GetMessage() string {
 	return ""
 }
 
+type HelloRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HelloRequest) Reset() {
+	*x = HelloRequest{}
+	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HelloRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HelloRequest) ProtoMessage() {}
+
+func (x *HelloRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
+func (*HelloRequest) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *HelloRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type HelloReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HelloReply) Reset() {
+	*x = HelloReply{}
+	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HelloReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HelloReply) ProtoMessage() {}
+
+func (x *HelloReply) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HelloReply.ProtoReflect.Descriptor instead.
+func (*HelloReply) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *HelloReply) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type HeartbeatRequest struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	AgentId     string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
-	StorageUsed uint64                 `protobuf:"varint,2,opt,name=storage_used,json=storageUsed,proto3" json:"storage_used,omitempty"`
-	// NEW: The HTTP address the browser can connect to (e.g. "http://192.168.1.5:8080")
-	AgentHttpAddress string `protobuf:"bytes,3,opt,name=agent_http_address,json=agentHttpAddress,proto3" json:"agent_http_address,omitempty"`
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	AgentId          string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	StorageUsed      uint64                 `protobuf:"varint,2,opt,name=storage_used,json=storageUsed,proto3" json:"storage_used,omitempty"`
+	AgentHttpAddress string                 `protobuf:"bytes,3,opt,name=agent_http_address,json=agentHttpAddress,proto3" json:"agent_http_address,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *HeartbeatRequest) Reset() {
 	*x = HeartbeatRequest{}
-	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	mi := &file_proto_cloudsync_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -125,7 +213,7 @@ func (x *HeartbeatRequest) String() string {
 func (*HeartbeatRequest) ProtoMessage() {}
 
 func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[2]
+	mi := &file_proto_cloudsync_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -138,7 +226,7 @@ func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{2}
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HeartbeatRequest) GetAgentId() string {
@@ -171,7 +259,7 @@ type HeartbeatResponse struct {
 
 func (x *HeartbeatResponse) Reset() {
 	*x = HeartbeatResponse{}
-	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	mi := &file_proto_cloudsync_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +271,7 @@ func (x *HeartbeatResponse) String() string {
 func (*HeartbeatResponse) ProtoMessage() {}
 
 func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[3]
+	mi := &file_proto_cloudsync_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,98 +284,10 @@ func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
 func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *HeartbeatResponse) GetMessage() string {
-	if x != nil {
-		return x.Message
-	}
-	return ""
-}
-
-type HelloRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HelloRequest) Reset() {
-	*x = HelloRequest{}
-	mi := &file_proto_cloudsync_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HelloRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HelloRequest) ProtoMessage() {}
-
-func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
-func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_proto_cloudsync_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *HelloRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-type HelloReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HelloReply) Reset() {
-	*x = HelloReply{}
-	mi := &file_proto_cloudsync_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HelloReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HelloReply) ProtoMessage() {}
-
-func (x *HelloReply) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_cloudsync_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HelloReply.ProtoReflect.Descriptor instead.
-func (*HelloReply) Descriptor() ([]byte, []int) {
 	return file_proto_cloudsync_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *HelloReply) GetMessage() string {
+func (x *HeartbeatResponse) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
@@ -514,6 +514,7 @@ type InitiateUploadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
 	FileSize      uint64                 `protobuf:"varint,2,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
+	TotalChunks   int32                  `protobuf:"varint,3,opt,name=total_chunks,json=totalChunks,proto3" json:"total_chunks,omitempty"` // Added to support client-side chunking
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -562,11 +563,17 @@ func (x *InitiateUploadRequest) GetFileSize() uint64 {
 	return 0
 }
 
+func (x *InitiateUploadRequest) GetTotalChunks() int32 {
+	if x != nil {
+		return x.TotalChunks
+	}
+	return 0
+}
+
 type InitiateUploadResponse struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	FileId string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
-	// List of chunks and which agents to send them to
-	Chunks        []*ChunkEntry `protobuf:"bytes,2,rep,name=chunks,proto3" json:"chunks,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileId        string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	Chunks        []*ChunkEntry          `protobuf:"bytes,2,rep,name=chunks,proto3" json:"chunks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -616,15 +623,14 @@ func (x *InitiateUploadResponse) GetChunks() []*ChunkEntry {
 }
 
 type ChunkEntry struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	ChunkId    string                 `protobuf:"bytes,1,opt,name=chunk_id,json=chunkId,proto3" json:"chunk_id,omitempty"`
-	ChunkIndex int32                  `protobuf:"varint,2,opt,name=chunk_index,json=chunkIndex,proto3" json:"chunk_index,omitempty"`
-	// The HTTP URL for the browser to upload to (Primary Agent)
-	PrimaryAgentHttpAddr string `protobuf:"bytes,3,opt,name=primary_agent_http_addr,json=primaryAgentHttpAddr,proto3" json:"primary_agent_http_addr,omitempty"`
-	// A temporary token the Browser sends to the Agent to prove permission
-	UploadToken   string `protobuf:"bytes,4,opt,name=upload_token,json=uploadToken,proto3" json:"upload_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	ChunkId              string                 `protobuf:"bytes,1,opt,name=chunk_id,json=chunkId,proto3" json:"chunk_id,omitempty"`
+	ChunkIndex           int32                  `protobuf:"varint,2,opt,name=chunk_index,json=chunkIndex,proto3" json:"chunk_index,omitempty"`
+	PrimaryAgentHttpAddr string                 `protobuf:"bytes,3,opt,name=primary_agent_http_addr,json=primaryAgentHttpAddr,proto3" json:"primary_agent_http_addr,omitempty"`
+	SecondaryAgentAddrs  []string               `protobuf:"bytes,4,rep,name=secondary_agent_addrs,json=secondaryAgentAddrs,proto3" json:"secondary_agent_addrs,omitempty"` // gRPC addresses for pipeline
+	UploadToken          string                 `protobuf:"bytes,5,opt,name=upload_token,json=uploadToken,proto3" json:"upload_token,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ChunkEntry) Reset() {
@@ -678,11 +684,205 @@ func (x *ChunkEntry) GetPrimaryAgentHttpAddr() string {
 	return ""
 }
 
+func (x *ChunkEntry) GetSecondaryAgentAddrs() []string {
+	if x != nil {
+		return x.SecondaryAgentAddrs
+	}
+	return nil
+}
+
 func (x *ChunkEntry) GetUploadToken() string {
 	if x != nil {
 		return x.UploadToken
 	}
 	return ""
+}
+
+type ChunkDataPacket struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*ChunkDataPacket_Header
+	//	*ChunkDataPacket_Data
+	Payload       isChunkDataPacket_Payload `protobuf_oneof:"payload"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChunkDataPacket) Reset() {
+	*x = ChunkDataPacket{}
+	mi := &file_proto_cloudsync_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChunkDataPacket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChunkDataPacket) ProtoMessage() {}
+
+func (x *ChunkDataPacket) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChunkDataPacket.ProtoReflect.Descriptor instead.
+func (*ChunkDataPacket) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ChunkDataPacket) GetPayload() isChunkDataPacket_Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *ChunkDataPacket) GetHeader() *ChunkHeader {
+	if x != nil {
+		if x, ok := x.Payload.(*ChunkDataPacket_Header); ok {
+			return x.Header
+		}
+	}
+	return nil
+}
+
+func (x *ChunkDataPacket) GetData() []byte {
+	if x != nil {
+		if x, ok := x.Payload.(*ChunkDataPacket_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+type isChunkDataPacket_Payload interface {
+	isChunkDataPacket_Payload()
+}
+
+type ChunkDataPacket_Header struct {
+	Header *ChunkHeader `protobuf:"bytes,1,opt,name=header,proto3,oneof"`
+}
+
+type ChunkDataPacket_Data struct {
+	Data []byte `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
+}
+
+func (*ChunkDataPacket_Header) isChunkDataPacket_Payload() {}
+
+func (*ChunkDataPacket_Data) isChunkDataPacket_Payload() {}
+
+type ChunkHeader struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	FileId  string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	ChunkId string                 `protobuf:"bytes,2,opt,name=chunk_id,json=chunkId,proto3" json:"chunk_id,omitempty"`
+	// The list of NEXT agents to pass the data to.
+	ForwardingAddresses []string `protobuf:"bytes,3,rep,name=forwarding_addresses,json=forwardingAddresses,proto3" json:"forwarding_addresses,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *ChunkHeader) Reset() {
+	*x = ChunkHeader{}
+	mi := &file_proto_cloudsync_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChunkHeader) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChunkHeader) ProtoMessage() {}
+
+func (x *ChunkHeader) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChunkHeader.ProtoReflect.Descriptor instead.
+func (*ChunkHeader) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ChunkHeader) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *ChunkHeader) GetChunkId() string {
+	if x != nil {
+		return x.ChunkId
+	}
+	return ""
+}
+
+func (x *ChunkHeader) GetForwardingAddresses() []string {
+	if x != nil {
+		return x.ForwardingAddresses
+	}
+	return nil
+}
+
+type ReplicationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplicationResponse) Reset() {
+	*x = ReplicationResponse{}
+	mi := &file_proto_cloudsync_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplicationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplicationResponse) ProtoMessage() {}
+
+func (x *ReplicationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplicationResponse.ProtoReflect.Descriptor instead.
+func (*ReplicationResponse) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ReplicationResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
 }
 
 var File_proto_cloudsync_proto protoreflect.FileDescriptor
@@ -692,17 +892,17 @@ const file_proto_cloudsync_proto_rawDesc = "" +
 	"\x15proto/cloudsync.proto\x12\tcloudsync\"\r\n" +
 	"\vPingRequest\"%\n" +
 	"\tPingReply\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\"\n" +
+	"\fHelloRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"&\n" +
+	"\n" +
+	"HelloReply\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"~\n" +
 	"\x10HeartbeatRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12!\n" +
 	"\fstorage_used\x18\x02 \x01(\x04R\vstorageUsed\x12,\n" +
 	"\x12agent_http_address\x18\x03 \x01(\tR\x10agentHttpAddress\"-\n" +
 	"\x11HeartbeatResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"\"\n" +
-	"\fHelloRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"&\n" +
-	"\n" +
-	"HelloReply\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\xb5\x01\n" +
 	"\x14RegisterAgentRequest\x122\n" +
 	"\x15total_storage_offered\x18\x01 \x01(\x04R\x13totalStorageOffered\x12!\n" +
@@ -718,27 +918,40 @@ const file_proto_cloudsync_proto_rawDesc = "" +
 	"\x13RefreshTokenRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\">\n" +
 	"\x14RefreshTokenResponse\x12&\n" +
-	"\x0fnew_agent_token\x18\x01 \x01(\tR\rnewAgentToken\"P\n" +
+	"\x0fnew_agent_token\x18\x01 \x01(\tR\rnewAgentToken\"s\n" +
 	"\x15InitiateUploadRequest\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x1b\n" +
-	"\tfile_size\x18\x02 \x01(\x04R\bfileSize\"`\n" +
+	"\tfile_size\x18\x02 \x01(\x04R\bfileSize\x12!\n" +
+	"\ftotal_chunks\x18\x03 \x01(\x05R\vtotalChunks\"`\n" +
 	"\x16InitiateUploadResponse\x12\x17\n" +
 	"\afile_id\x18\x01 \x01(\tR\x06fileId\x12-\n" +
-	"\x06chunks\x18\x02 \x03(\v2\x15.cloudsync.ChunkEntryR\x06chunks\"\xa2\x01\n" +
+	"\x06chunks\x18\x02 \x03(\v2\x15.cloudsync.ChunkEntryR\x06chunks\"\xd6\x01\n" +
 	"\n" +
 	"ChunkEntry\x12\x19\n" +
 	"\bchunk_id\x18\x01 \x01(\tR\achunkId\x12\x1f\n" +
 	"\vchunk_index\x18\x02 \x01(\x05R\n" +
 	"chunkIndex\x125\n" +
-	"\x17primary_agent_http_addr\x18\x03 \x01(\tR\x14primaryAgentHttpAddr\x12!\n" +
-	"\fupload_token\x18\x04 \x01(\tR\vuploadToken2\xc1\x03\n" +
+	"\x17primary_agent_http_addr\x18\x03 \x01(\tR\x14primaryAgentHttpAddr\x122\n" +
+	"\x15secondary_agent_addrs\x18\x04 \x03(\tR\x13secondaryAgentAddrs\x12!\n" +
+	"\fupload_token\x18\x05 \x01(\tR\vuploadToken\"d\n" +
+	"\x0fChunkDataPacket\x120\n" +
+	"\x06header\x18\x01 \x01(\v2\x16.cloudsync.ChunkHeaderH\x00R\x06header\x12\x14\n" +
+	"\x04data\x18\x02 \x01(\fH\x00R\x04dataB\t\n" +
+	"\apayload\"t\n" +
+	"\vChunkHeader\x12\x17\n" +
+	"\afile_id\x18\x01 \x01(\tR\x06fileId\x12\x19\n" +
+	"\bchunk_id\x18\x02 \x01(\tR\achunkId\x121\n" +
+	"\x14forwarding_addresses\x18\x03 \x03(\tR\x13forwardingAddresses\"/\n" +
+	"\x13ReplicationResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess2\x91\x04\n" +
 	"\tCloudSync\x124\n" +
 	"\x04Ping\x12\x16.cloudsync.PingRequest\x1a\x14.cloudsync.PingReply\x12:\n" +
 	"\bSayHello\x12\x17.cloudsync.HelloRequest\x1a\x15.cloudsync.HelloReply\x12R\n" +
 	"\rRegisterAgent\x12\x1f.cloudsync.RegisterAgentRequest\x1a .cloudsync.RegisterAgentResponse\x12F\n" +
 	"\tHeartbeat\x12\x1b.cloudsync.HeartbeatRequest\x1a\x1c.cloudsync.HeartbeatResponse\x12O\n" +
 	"\fRefreshToken\x12\x1e.cloudsync.RefreshTokenRequest\x1a\x1f.cloudsync.RefreshTokenResponse\x12U\n" +
-	"\x0eInitiateUpload\x12 .cloudsync.InitiateUploadRequest\x1a!.cloudsync.InitiateUploadResponseB'Z%github.com/Ayush-Vish/CloudSync/protob\x06proto3"
+	"\x0eInitiateUpload\x12 .cloudsync.InitiateUploadRequest\x1a!.cloudsync.InitiateUploadResponse\x12N\n" +
+	"\x0eReplicateChunk\x12\x1a.cloudsync.ChunkDataPacket\x1a\x1e.cloudsync.ReplicationResponse(\x01B'Z%github.com/Ayush-Vish/CloudSync/protob\x06proto3"
 
 var (
 	file_proto_cloudsync_proto_rawDescOnce sync.Once
@@ -752,14 +965,14 @@ func file_proto_cloudsync_proto_rawDescGZIP() []byte {
 	return file_proto_cloudsync_proto_rawDescData
 }
 
-var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_proto_cloudsync_proto_goTypes = []any{
 	(*PingRequest)(nil),            // 0: cloudsync.PingRequest
 	(*PingReply)(nil),              // 1: cloudsync.PingReply
-	(*HeartbeatRequest)(nil),       // 2: cloudsync.HeartbeatRequest
-	(*HeartbeatResponse)(nil),      // 3: cloudsync.HeartbeatResponse
-	(*HelloRequest)(nil),           // 4: cloudsync.HelloRequest
-	(*HelloReply)(nil),             // 5: cloudsync.HelloReply
+	(*HelloRequest)(nil),           // 2: cloudsync.HelloRequest
+	(*HelloReply)(nil),             // 3: cloudsync.HelloReply
+	(*HeartbeatRequest)(nil),       // 4: cloudsync.HeartbeatRequest
+	(*HeartbeatResponse)(nil),      // 5: cloudsync.HeartbeatResponse
 	(*RegisterAgentRequest)(nil),   // 6: cloudsync.RegisterAgentRequest
 	(*RegisterAgentResponse)(nil),  // 7: cloudsync.RegisterAgentResponse
 	(*RefreshTokenRequest)(nil),    // 8: cloudsync.RefreshTokenRequest
@@ -767,26 +980,32 @@ var file_proto_cloudsync_proto_goTypes = []any{
 	(*InitiateUploadRequest)(nil),  // 10: cloudsync.InitiateUploadRequest
 	(*InitiateUploadResponse)(nil), // 11: cloudsync.InitiateUploadResponse
 	(*ChunkEntry)(nil),             // 12: cloudsync.ChunkEntry
+	(*ChunkDataPacket)(nil),        // 13: cloudsync.ChunkDataPacket
+	(*ChunkHeader)(nil),            // 14: cloudsync.ChunkHeader
+	(*ReplicationResponse)(nil),    // 15: cloudsync.ReplicationResponse
 }
 var file_proto_cloudsync_proto_depIdxs = []int32{
 	12, // 0: cloudsync.InitiateUploadResponse.chunks:type_name -> cloudsync.ChunkEntry
-	0,  // 1: cloudsync.CloudSync.Ping:input_type -> cloudsync.PingRequest
-	4,  // 2: cloudsync.CloudSync.SayHello:input_type -> cloudsync.HelloRequest
-	6,  // 3: cloudsync.CloudSync.RegisterAgent:input_type -> cloudsync.RegisterAgentRequest
-	2,  // 4: cloudsync.CloudSync.Heartbeat:input_type -> cloudsync.HeartbeatRequest
-	8,  // 5: cloudsync.CloudSync.RefreshToken:input_type -> cloudsync.RefreshTokenRequest
-	10, // 6: cloudsync.CloudSync.InitiateUpload:input_type -> cloudsync.InitiateUploadRequest
-	1,  // 7: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
-	5,  // 8: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
-	7,  // 9: cloudsync.CloudSync.RegisterAgent:output_type -> cloudsync.RegisterAgentResponse
-	3,  // 10: cloudsync.CloudSync.Heartbeat:output_type -> cloudsync.HeartbeatResponse
-	9,  // 11: cloudsync.CloudSync.RefreshToken:output_type -> cloudsync.RefreshTokenResponse
-	11, // 12: cloudsync.CloudSync.InitiateUpload:output_type -> cloudsync.InitiateUploadResponse
-	7,  // [7:13] is the sub-list for method output_type
-	1,  // [1:7] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	14, // 1: cloudsync.ChunkDataPacket.header:type_name -> cloudsync.ChunkHeader
+	0,  // 2: cloudsync.CloudSync.Ping:input_type -> cloudsync.PingRequest
+	2,  // 3: cloudsync.CloudSync.SayHello:input_type -> cloudsync.HelloRequest
+	6,  // 4: cloudsync.CloudSync.RegisterAgent:input_type -> cloudsync.RegisterAgentRequest
+	4,  // 5: cloudsync.CloudSync.Heartbeat:input_type -> cloudsync.HeartbeatRequest
+	8,  // 6: cloudsync.CloudSync.RefreshToken:input_type -> cloudsync.RefreshTokenRequest
+	10, // 7: cloudsync.CloudSync.InitiateUpload:input_type -> cloudsync.InitiateUploadRequest
+	13, // 8: cloudsync.CloudSync.ReplicateChunk:input_type -> cloudsync.ChunkDataPacket
+	1,  // 9: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
+	3,  // 10: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
+	7,  // 11: cloudsync.CloudSync.RegisterAgent:output_type -> cloudsync.RegisterAgentResponse
+	5,  // 12: cloudsync.CloudSync.Heartbeat:output_type -> cloudsync.HeartbeatResponse
+	9,  // 13: cloudsync.CloudSync.RefreshToken:output_type -> cloudsync.RefreshTokenResponse
+	11, // 14: cloudsync.CloudSync.InitiateUpload:output_type -> cloudsync.InitiateUploadResponse
+	15, // 15: cloudsync.CloudSync.ReplicateChunk:output_type -> cloudsync.ReplicationResponse
+	9,  // [9:16] is the sub-list for method output_type
+	2,  // [2:9] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_cloudsync_proto_init() }
@@ -794,13 +1013,17 @@ func file_proto_cloudsync_proto_init() {
 	if File_proto_cloudsync_proto != nil {
 		return
 	}
+	file_proto_cloudsync_proto_msgTypes[13].OneofWrappers = []any{
+		(*ChunkDataPacket_Header)(nil),
+		(*ChunkDataPacket_Data)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_cloudsync_proto_rawDesc), len(file_proto_cloudsync_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

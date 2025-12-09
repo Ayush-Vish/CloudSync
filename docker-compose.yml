@@ -1,0 +1,52 @@
+services:
+  # 1. Database (Identity & Incentives)
+  postgres:
+    image: postgres:14-alpine
+    container_name: cloudsync_db
+    environment:
+      POSTGRES_USER: cloudsync
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: cloudsync_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudsync -d cloudsync_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Master Node (The Brain)
+  master:
+    build: .
+    container_name: cloudsync_master
+    command: /app/master
+    ports:
+      - "8080:8080"   # HTTP API (Browser uploads)
+      - "50051:50051" # gRPC (Agent comms)
+    environment:
+      # Connect to the postgres service defined above
+      DATABASE_DSN: "host=postgres user=cloudsync password=password dbname=cloudsync_db port=5432 sslmode=disable"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data_master:/data # Persist logs/checkpoints to your host machine
+
+  # 3. Agent Nodes (The Storage)
+  agent:
+    build: .
+    # No container_name, so we can scale it (agent-1, agent-2...)
+    command: /app/agent
+    environment:
+      # Tells the agent to skip the "Survey" interactive mode
+      AUTO_REGISTER: "true"
+      # Points to the master container
+      MASTER_ADDR: "master:50051"
+    volumes:
+      # Each agent gets its own internal storage
+      - /data/storage
+    depends_on:
+      - master
+
+volumes:
+  postgres_data:

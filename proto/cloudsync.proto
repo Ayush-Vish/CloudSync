@@ -5,36 +5,35 @@ package cloudsync;
 option go_package = "github.com/Ayush-Vish/CloudSync/proto";
 
 service CloudSync {
-  // Agent Lifecycle
+  // --- Agent Lifecycle ---
   rpc Ping (PingRequest) returns (PingReply);
   rpc SayHello (HelloRequest) returns (HelloReply);
   rpc RegisterAgent (RegisterAgentRequest) returns (RegisterAgentResponse);
   rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
 
-  // Upload Orchestration
-  // Client asks: "Where do I put this file?"
+  // --- Upload Orchestration (Client -> Master) ---
+  // Step 1: Client tells Master "I want to upload a file"
   rpc InitiateUpload(InitiateUploadRequest) returns (InitiateUploadResponse);
-  
-  // (We remove UploadChunk from here because in Hybrid mode, 
-  // the Browser talks HTTP to the Agent directly, not gRPC to Master)
+
+  // --- Replication Pipeline (Agent -> Agent) ---
+  // This allows agents to forward data to each other
+  rpc ReplicateChunk(stream ChunkDataPacket) returns (ReplicationResponse);
 }
 
-// --- Messages ---
-
+// --- Lifecycle Messages ---
 message PingRequest {}
 message PingReply { string message = 1; }
 
+message HelloRequest { string name = 1; }
+message HelloReply { string message = 1; }
+
 message HeartbeatRequest {
   string agent_id = 1;
-  uint64 storage_used = 2;
-  // NEW: The HTTP address the browser can connect to (e.g. "http://192.168.1.5:8080")
+  uint64 storage_used = 2; 
   string agent_http_address = 3; 
 }
 message HeartbeatResponse { string message = 1; }
-
-message HelloRequest { string name = 1; }
-message HelloReply { string message = 1; }
 
 message RegisterAgentRequest {
   uint64 total_storage_offered = 1;
@@ -56,21 +55,38 @@ message RefreshTokenResponse { string new_agent_token = 1; }
 message InitiateUploadRequest {
   string filename = 1;
   uint64 file_size = 2;
+  int32 total_chunks = 3; // Added to support client-side chunking
 }
 
 message InitiateUploadResponse {
   string file_id = 1;
-  // List of chunks and which agents to send them to
   repeated ChunkEntry chunks = 2;
 }
 
 message ChunkEntry {
   string chunk_id = 1;
   int32 chunk_index = 2;
-  
-  // The HTTP URL for the browser to upload to (Primary Agent)
   string primary_agent_http_addr = 3;
-  
-  // A temporary token the Browser sends to the Agent to prove permission
-  string upload_token = 4;
+  repeated string secondary_agent_addrs = 4; // gRPC addresses for pipeline
+  string upload_token = 5;
+}
+
+// --- Replication Messages (The Missing Part) ---
+
+message ChunkDataPacket {
+  oneof payload {
+    ChunkHeader header = 1;
+    bytes data = 2;
+  }
+}
+
+message ChunkHeader {
+  string file_id = 1;
+  string chunk_id = 2;
+  // The list of NEXT agents to pass the data to.
+  repeated string forwarding_addresses = 3; 
+}
+
+message ReplicationResponse {
+  bool success = 1;
 }

@@ -20,51 +20,51 @@ const (
 	StatusDeleted   FileStatus = "Deleted"
 )
 
-// FileNode represents a file in the system
 type FileNode struct {
 	ID        string
 	Name      string
 	Size      uint64
 	Status    FileStatus
 	CreatedAt time.Time
-	// In the future, this will hold the list of ChunkIDs
-	// Chunks []ChunkInfo
+	Chunks    []ChunkInfo
+}
+type ChunkInfo struct {
+	ID        string
+	Version   int             // for detecting Stale replicas
+	Locations map[string]bool // this Field is not saved to Checkpoint -> as Discussed in the Architecture
+
 }
 
-// InMemoryStore is the thread-safe database living in RAM
 type InMemoryStore struct {
-	mu    sync.RWMutex
-	Files map[string]*FileNode // Key: FileID (UUID)
-	// We might also want a map by Filename for lookups:
-	// Names map[string]string // Key: Filename -> Value: FileID
+	mu     sync.RWMutex
+	Files  map[string]*FileNode
+	Chunks map[string]*ChunkInfo
 }
 
 func NewInMemoryStore() *InMemoryStore {
 	return &InMemoryStore{
-		Files: make(map[string]*FileNode),
+		Files:  make(map[string]*FileNode),
+		Chunks: make(map[string]*ChunkInfo),
 	}
 }
 
-// CreatePendingFile adds a file entry marked as Pending
-func (s *InMemoryStore) CreatePendingFile(fileID, filename string, size uint64) {
+func (s *InMemoryStore) CreatePendingFile(fileId, fileName string, size uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.Files[fileID] = &FileNode{
-		ID:        fileID,
-		Name:      filename,
+	s.Files[fileId] = &FileNode{
+		ID:        fileId,
+		Name:      fileName,
 		Size:      size,
 		Status:    StatusPending,
 		CreatedAt: time.Now(),
 	}
 }
-
-// GetFile retrieves a file node
-func (s *InMemoryStore) GetFile(fileID string) (*FileNode, error) {
+func (s *InMemoryStore) GetFile(fileId string) (*FileNode, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	f, exists := s.Files[fileID]
+	f, exists := s.Files[fileId]
 	if !exists {
 		return nil, ErrFileNotFound
 	}

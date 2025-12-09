@@ -25,21 +25,25 @@ const (
 	CloudSync_Heartbeat_FullMethodName      = "/cloudsync.CloudSync/Heartbeat"
 	CloudSync_RefreshToken_FullMethodName   = "/cloudsync.CloudSync/RefreshToken"
 	CloudSync_InitiateUpload_FullMethodName = "/cloudsync.CloudSync/InitiateUpload"
+	CloudSync_ReplicateChunk_FullMethodName = "/cloudsync.CloudSync/ReplicateChunk"
 )
 
 // CloudSyncClient is the client API for CloudSync service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CloudSyncClient interface {
-	// Agent Lifecycle
+	// --- Agent Lifecycle ---
 	Ping(ctx context.Context, in *PingRequest, opts ...grpc.CallOption) (*PingReply, error)
 	SayHello(ctx context.Context, in *HelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
 	RegisterAgent(ctx context.Context, in *RegisterAgentRequest, opts ...grpc.CallOption) (*RegisterAgentResponse, error)
 	Heartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
-	// Upload Orchestration
-	// Client asks: "Where do I put this file?"
+	// --- Upload Orchestration (Client -> Master) ---
+	// Step 1: Client tells Master "I want to upload a file"
 	InitiateUpload(ctx context.Context, in *InitiateUploadRequest, opts ...grpc.CallOption) (*InitiateUploadResponse, error)
+	// --- Replication Pipeline (Agent -> Agent) ---
+	// This allows agents to forward data to each other
+	ReplicateChunk(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[ChunkDataPacket, ReplicationResponse], error)
 }
 
 type cloudSyncClient struct {
@@ -110,19 +114,35 @@ func (c *cloudSyncClient) InitiateUpload(ctx context.Context, in *InitiateUpload
 	return out, nil
 }
 
+func (c *cloudSyncClient) ReplicateChunk(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[ChunkDataPacket, ReplicationResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &CloudSync_ServiceDesc.Streams[0], CloudSync_ReplicateChunk_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ChunkDataPacket, ReplicationResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CloudSync_ReplicateChunkClient = grpc.ClientStreamingClient[ChunkDataPacket, ReplicationResponse]
+
 // CloudSyncServer is the server API for CloudSync service.
 // All implementations must embed UnimplementedCloudSyncServer
 // for forward compatibility.
 type CloudSyncServer interface {
-	// Agent Lifecycle
+	// --- Agent Lifecycle ---
 	Ping(context.Context, *PingRequest) (*PingReply, error)
 	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
 	RegisterAgent(context.Context, *RegisterAgentRequest) (*RegisterAgentResponse, error)
 	Heartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
-	// Upload Orchestration
-	// Client asks: "Where do I put this file?"
+	// --- Upload Orchestration (Client -> Master) ---
+	// Step 1: Client tells Master "I want to upload a file"
 	InitiateUpload(context.Context, *InitiateUploadRequest) (*InitiateUploadResponse, error)
+	// --- Replication Pipeline (Agent -> Agent) ---
+	// This allows agents to forward data to each other
+	ReplicateChunk(grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]) error
 	mustEmbedUnimplementedCloudSyncServer()
 }
 
@@ -150,6 +170,9 @@ func (UnimplementedCloudSyncServer) RefreshToken(context.Context, *RefreshTokenR
 }
 func (UnimplementedCloudSyncServer) InitiateUpload(context.Context, *InitiateUploadRequest) (*InitiateUploadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method InitiateUpload not implemented")
+}
+func (UnimplementedCloudSyncServer) ReplicateChunk(grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method ReplicateChunk not implemented")
 }
 func (UnimplementedCloudSyncServer) mustEmbedUnimplementedCloudSyncServer() {}
 func (UnimplementedCloudSyncServer) testEmbeddedByValue()                   {}
@@ -280,6 +303,13 @@ func _CloudSync_InitiateUpload_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudSync_ReplicateChunk_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CloudSyncServer).ReplicateChunk(&grpc.GenericServerStream[ChunkDataPacket, ReplicationResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CloudSync_ReplicateChunkServer = grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]
+
 // CloudSync_ServiceDesc is the grpc.ServiceDesc for CloudSync service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -312,6 +342,12 @@ var CloudSync_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CloudSync_InitiateUpload_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ReplicateChunk",
+			Handler:       _CloudSync_ReplicateChunk_Handler,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "proto/cloudsync.proto",
 }

@@ -11,6 +11,7 @@ type Config struct {
 	AuthToken           string `json:"auth_token"`
 	MasterURL           string `json:"master_url"`
 	TotalStorageOffered uint64 `json:"total_storage_offered"`
+	StoragePath         string `json:"storage_path"`
 }
 
 func SaveConfig(cfg Config) error {

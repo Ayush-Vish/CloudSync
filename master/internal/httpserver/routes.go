@@ -79,7 +79,11 @@ func (s *Server) handleInitiateUpload(c *gin.Context) {
 	uploadToken := uuid.New().String()
 
 	// 3. (TODO) Save this pending intent to s.meta (In-Memory Metadata)
-	// s.meta.CreatePendingFile(fileID, req.Filename, req.Size)
+	err = s.meta.CreatePendingFile(fileID, req.Filename, req.Size)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create metadata"})
+		return
+	}
 
 	// 4. Return the Direct Upload URL to the Browser
 	// The browser will PUT the file to this URL

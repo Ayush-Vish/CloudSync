@@ -23,9 +23,10 @@ func Run() error {
 	config := db.PostgresConfig{
 		// Ideally load from env variables
 		DSN: "postgresql://neondb_owner:npg_lIJ5pnREm3Wg@ep-green-cherry-ae7e5e5n-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+		// DSN: os.Getenv("DATABASE_DSN"),
 	}
 	database := db.Connect(config)
-	db.RunMigrations(database)
+	// db.RunMigrations(database)
 
 	// 2. Initialize In-Memory Metadata (The GFS Brain)
 	if err := os.MkdirAll("./data", 0755); err != nil {
