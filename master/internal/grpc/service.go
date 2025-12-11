@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
+	"path/filepath"
 
 	"github.com/Ayush-Vish/CloudSync/master/internal/auth"
 	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
@@ -24,6 +26,7 @@ type CloudSyncService struct {
 	DB              *gorm.DB
 	MetadataManager *metadata.Manager
 	AgentManager    *cluster.AgentManager
+	StoragePath     string
 }
 
 func (s *CloudSyncService) Ping(ctx context.Context, req *pb.PingRequest) (*pb.PingReply, error) {
@@ -145,7 +148,7 @@ func (s *CloudSyncService) Heartbeat(ctx context.Context, req *pb.HeartbeatReque
 	}
 
 	// 3. Update Cluster Manager (In-Memory)
-	s.AgentManager.RegisterHeartbeat(agentID, httpAddr, req.GetStorageUsed())
+	s.AgentManager.RegisterHeartbeat(agentID, httpAddr, req.GetAgentGrpcAddress(), req.GetStorageUsed())
 
 	// 4. Update Database (Persistent)
 	// now := time.Now()
@@ -182,4 +185,20 @@ func (s *CloudSyncService) InitiateUpload(ctx context.Context, req *pb.InitiateU
 		FileId: fileID,
 		Chunks: []*pb.ChunkEntry{chunkEntry},
 	}, nil
+}
+
+func (s *CloudSyncService) DeleteChunk(ctx context.Context, req *pb.DeleteChunkRequest) (*pb.DeleteChunkResponse, error) {
+	chunkID := req.ChunkId
+	path := filepath.Join(s.StoragePath, chunkID+".dat")
+	log.Printf("🗑️ Deleting chunk: %s", chunkID)
+	err := os.Remove(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return &pb.DeleteChunkResponse{Success: true, Message: "File already gone"}, nil
+		}
+		log.Printf("Failed to delete chunk: %v", err)
+		return nil, status.Errorf(codes.Internal, "failed to delete file: %v", err)
+	}
+
+	return &pb.DeleteChunkResponse{Success: true, Message: "Deleted successfully"}, nil
 }

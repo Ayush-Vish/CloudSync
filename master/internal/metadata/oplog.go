@@ -12,10 +12,10 @@ import (
 type OpType string
 
 const (
-	OpCreateFile OpType = "CREATE_FILE"
-	OpCommitFile OpType = "COMMIT_FILE"
-	OpAddChunk   OpType = "ADD_CHUNK"
-	
+	OpCreateFile  OpType = "CREATE_FILE"
+	OpCommitFile  OpType = "COMMIT_FILE"
+	OpAddChunk    OpType = "ADD_CHUNK"
+	OpDeleteFile OpType = "DELETE_FILE"
 )
 
 type LogEntry struct {

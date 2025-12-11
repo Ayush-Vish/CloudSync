@@ -17,6 +17,8 @@ import (
 	"github.com/Ayush-Vish/CloudSync/agent/internal/client"
 	"github.com/Ayush-Vish/CloudSync/agent/internal/config"
 	"github.com/Ayush-Vish/CloudSync/agent/internal/server"
+	pb "github.com/Ayush-Vish/CloudSync/proto"
+	"google.golang.org/grpc"
 
 	"github.com/c2h5oh/datasize"
 	"github.com/shirou/gopsutil/v3/host"
@@ -115,7 +117,7 @@ func handleAutoStart() {
 	}
 
 	// Pass the valid config to the daemon
-	runDaemon(cfg)
+	runDaemon(cfg, "", "")
 }
 
 // ---------------------------------------------------------------------
@@ -198,31 +200,62 @@ func handleStart() {
 	if err != nil {
 		log.Fatalf("Could not load config: %v. Run 'register' first.", err)
 	}
-	runDaemon(cfg)
+	runDaemon(cfg, "", "")
 }
 
-func runDaemon(cfg config.Config) {
-	// 1. Connect to Master (gRPC)
+func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 	c, err := client.New(cfg, cfg.MasterURL)
 	if err != nil {
 		log.Fatalf("Failed to create gRPC client: %v", err)
 	}
 	defer c.Close()
-	// 2. Start gRPC Server (For Master Uploads)
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// 2. Start HTTP Data Server (For Browser Uploads)
+	// 2. Start HTTP Data Server (Port 5000)
+	// ---------------------------------------------------------
+	httpPort := "5000"
 	dataServer := server.NewDataServer(cfg.StoragePath)
 	go func() {
-		log.Printf("🚀 Starting HTTP Data Server on :5000 (Storage: %s)", cfg.StoragePath)
-		if err := dataServer.Start(":5000"); err != nil {
+		log.Printf("🚀 Starting HTTP Data Server on :%s", httpPort)
+		if err := dataServer.Start(":" + httpPort); err != nil {
 			log.Printf("HTTP Server Error: %v", err)
 			cancel()
 		}
 	}()
 
-	// 3. Handle Shutdown
+	// 3. Start gRPC Server (Port 50051)
+	// ---------------------------------------------------------
+	// This server handles incoming commands (ReplicateChunk, DeleteChunk) from Master/Agents
+	grpcPort := "50052"
+	grpcServer := server.NewGRPCServer(cfg.StoragePath)
+	go func() {
+		lis, err := net.Listen("tcp", ":"+grpcPort)
+		if err != nil {
+			log.Printf("Failed to listen for gRPC: %v", err)
+			cancel()
+			return
+		}
+		s := grpc.NewServer()
+		pb.RegisterCloudSyncServer(s, grpcServer)
+		log.Printf("🔌 Starting gRPC Agent Server on :%s", grpcPort)
+		if err := s.Serve(lis); err != nil {
+			log.Printf("gRPC Server Error: %v", err)
+			cancel()
+		}
+	}()
+
+	// 4. Construct Advertised Addresses (If not provided by ENV)
+	// ---------------------------------------------------------
+	if advertisedHTTP == "" {
+		advertisedHTTP = fmt.Sprintf("http://localhost:%s", httpPort)
+	}
+	if advertisedGRPC == "" {
+		advertisedGRPC = fmt.Sprintf("localhost:%s", grpcPort)
+	}
+
+	// 5. Handle Shutdown
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
@@ -231,8 +264,9 @@ func runDaemon(cfg config.Config) {
 		cancel()
 	}()
 
-	// 4. Start Heartbeat Loop (Blocking)
-	c.StartHeartbeatLoop(ctx)
+	// 6. Start Heartbeat Loop (Blocking)
+	// Pass both addresses so Master knows how to reach us for both HTTP and gRPC
+	c.StartHeartbeatLoop(ctx, advertisedHTTP, advertisedGRPC)
 	log.Println("Agent has stopped.")
 }
 

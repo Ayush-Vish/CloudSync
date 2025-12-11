@@ -1,14 +1,19 @@
 package httpserver
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
 	"github.com/Ayush-Vish/CloudSync/master/internal/metadata"
+	pb "github.com/Ayush-Vish/CloudSync/proto"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 const ChunkSize = 1 * 1024 * 1024 // 1 MB
@@ -26,7 +31,7 @@ func NewServer(meta *metadata.Manager, cluster *cluster.AgentManager) *Server {
 	// This is critical for the initial handshake
 	r.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(204)
@@ -59,6 +64,7 @@ func (s *Server) registerRoutes() {
 	s.router.GET("/files", s.handleListFiles)
 	s.router.POST("/upload/complete", s.handleCompleteUpload)
 	s.router.GET("/files/:file_id/download", s.handleGetDownloadManifest)
+	s.router.DELETE("/files/:file_id", s.handleDeleteFile)
 }
 
 // Request Payload
@@ -219,4 +225,60 @@ func (s *Server) handleGetDownloadManifest(c *gin.Context) {
 		"size":     fileNode.Size,
 		"chunks":   manifest,
 	})
+}
+
+func (s *Server) handleDeleteFile(c *gin.Context) {
+	fileID := c.Param("file_id")
+
+	// 1. Find File Metadata (To get the list of chunks)
+	fileNode, err := s.meta.FindFile(fileID)
+	if err != nil {
+		c.JSON(404, gin.H{"error": "File not found"})
+		return
+	}
+
+	log.Printf("🗑️ Request to delete file: %s", fileNode.Name)
+
+	// 2. Instruct Agents to Delete Chunks
+	// We iterate through every chunk this file owns
+	for _, chunkID := range fileNode.Chunks {
+		chunkInfo, err := s.meta.GetChunk(chunkID)
+		if err != nil {
+			continue
+		}
+
+		for agentID := range chunkInfo.Locations {
+			gRPCAddr, err := s.cluster.GetGRPCAddress(agentID)
+			if err != nil {
+				log.Printf("Skipping agent %s (No gRPC address found): %v", agentID, err)
+				continue
+			}
+			log.Printf("--> Dialing Agent %s at %s to delete chunk %s", agentID, gRPCAddr, chunkID)
+			conn, err := grpc.Dial(gRPCAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+			if err != nil {
+				log.Printf("Failed to connect to agent %s: %v", agentID, err)
+				continue
+			}
+
+			client := pb.NewCloudSyncClient(conn)
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			_, err = client.DeleteChunk(ctx, &pb.DeleteChunkRequest{ChunkId: chunkID})
+			cancel()
+			conn.Close()
+
+			if err != nil {
+				log.Printf("⚠️ Agent %s failed to delete chunk: %v", agentID, err)
+			} else {
+				log.Printf("✅ Agent %s confirmed deletion of chunk %s", agentID, chunkID)
+			}
+		}
+	}
+
+	// 3. Delete Metadata
+	if err := s.meta.DeleteFile(fileID); err != nil {
+		c.JSON(500, gin.H{"error": "Failed to delete metadata"})
+		return
+	}
+
+	c.JSON(200, gin.H{"status": "deleted"})
 }

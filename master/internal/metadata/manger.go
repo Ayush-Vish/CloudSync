@@ -55,7 +55,13 @@ func NewManager(dataDir string) (*Manager, error) {
 			if err := json.Unmarshal(entry.Data, &req); err == nil {
 				store.MarKFileAvailable(req.FileID)
 			}
+		case OpDeleteFile:
+			var req DeleteFileMsg
+			if err := json.Unmarshal(entry.Data, &req); err == nil {
+				store.DeleteFile(req.FileID)
+			}
 		}
+
 	})
 
 	return &Manager{
@@ -127,4 +133,20 @@ func (m *Manager) RegisterChunkLocation(chunkID, agentID string) {
 	// Note: This is ephemeral state (rebuilt on restart), so we usually
 	// don't need to OpLog it, but for a robust system, we trust the in-memory store.
 	m.store.RegisterChunkLocation(chunkID, agentID)
+}
+
+// Public message
+type DeleteFileMsg struct {
+	FileID string `json:"file_id"`
+}
+
+func (m *Manager) DeleteFile(fileID string) error {
+	// 1. Log intent
+	msg := DeleteFileMsg{FileID: fileID}
+	if err := m.opLog.Append(OpDeleteFile, msg); err != nil {
+		return err
+	}
+	// 2. Update RAM
+	m.store.DeleteFile(fileID)
+	return nil
 }

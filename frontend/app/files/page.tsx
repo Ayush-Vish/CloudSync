@@ -97,7 +97,24 @@ export default function Dashboard() {
             alert(`Download failed: ${err.message}`);
         }
     };
+    const handleDelete = async (fileID: string) => {
+        if (!confirm("Are you sure? This cannot be undone.")) return;
 
+        try {
+            // 1. Call API
+            const res = await fetch(`${MASTER_URL}/files/${fileID}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) throw new Error("Delete failed");
+
+            // 2. Optimistic UI Update (Remove from list immediately)
+            setFiles(prev => prev.filter(f => f.ID !== fileID));
+
+        } catch (err: any) {
+            alert(`Error: ${err.message}`);
+        }
+    };
     return (
         <div className="min-h-screen bg-slate-900 text-slate-100 p-8">
             <div className="max-w-6xl mx-auto">
@@ -161,7 +178,13 @@ export default function Dashboard() {
                                     >
                                         ⬇ Download
                                     </button>
-                                </div>
+                                    <button
+                                        onClick={() => handleDelete(file.ID)}
+                                        className="text-red-400 hover:text-red-300 font-bold"
+                                    >
+                                        🗑 Delete
+                                    </button>
+                                </div>  
                             ))}
                         </div>
                     )}

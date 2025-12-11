@@ -74,7 +74,7 @@ func (ac *AgentClient) Register(ctx context.Context, storage uint64, path string
 }
 
 // StartHeartbeatLoop begins the main loop for sending heartbeats.
-func (ac *AgentClient) StartHeartbeatLoop(ctx context.Context) {
+func (ac *AgentClient) StartHeartbeatLoop(ctx context.Context, advertisedHTTP, advertisedGRPC string) {
 	log.Printf("Starting agent service for ID: %s. Press Ctrl+C to exit.", ac.cfg.AgentID)
 
 	ticker := time.NewTicker(30 * time.Second)
@@ -86,7 +86,11 @@ func (ac *AgentClient) StartHeartbeatLoop(ctx context.Context) {
 			rpcCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			log.Println("Sending heartbeat...")
 
-			req := &pb.HeartbeatRequest{StorageUsed: 0} // Placeholder
+			req := &pb.HeartbeatRequest{StorageUsed: 0,
+				AgentHttpAddress: advertisedHTTP,
+				AgentGrpcAddress: advertisedGRPC,
+				AgentId:          ac.cfg.AgentID,
+			} // Placeholder
 			_, err := ac.client.Heartbeat(rpcCtx, req)
 			if err != nil {
 				log.Printf("ERROR: Could not send heartbeat: %v", err)

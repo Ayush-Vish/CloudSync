@@ -26,6 +26,7 @@ const (
 	CloudSync_RefreshToken_FullMethodName   = "/cloudsync.CloudSync/RefreshToken"
 	CloudSync_InitiateUpload_FullMethodName = "/cloudsync.CloudSync/InitiateUpload"
 	CloudSync_ReplicateChunk_FullMethodName = "/cloudsync.CloudSync/ReplicateChunk"
+	CloudSync_DeleteChunk_FullMethodName    = "/cloudsync.CloudSync/DeleteChunk"
 )
 
 // CloudSyncClient is the client API for CloudSync service.
@@ -44,6 +45,8 @@ type CloudSyncClient interface {
 	// --- Replication Pipeline (Agent -> Agent) ---
 	// This allows agents to forward data to each other
 	ReplicateChunk(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[ChunkDataPacket, ReplicationResponse], error)
+	// Delete Chunk
+	DeleteChunk(ctx context.Context, in *DeleteChunkRequest, opts ...grpc.CallOption) (*DeleteChunkResponse, error)
 }
 
 type cloudSyncClient struct {
@@ -127,6 +130,16 @@ func (c *cloudSyncClient) ReplicateChunk(ctx context.Context, opts ...grpc.CallO
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CloudSync_ReplicateChunkClient = grpc.ClientStreamingClient[ChunkDataPacket, ReplicationResponse]
 
+func (c *cloudSyncClient) DeleteChunk(ctx context.Context, in *DeleteChunkRequest, opts ...grpc.CallOption) (*DeleteChunkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteChunkResponse)
+	err := c.cc.Invoke(ctx, CloudSync_DeleteChunk_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CloudSyncServer is the server API for CloudSync service.
 // All implementations must embed UnimplementedCloudSyncServer
 // for forward compatibility.
@@ -143,6 +156,8 @@ type CloudSyncServer interface {
 	// --- Replication Pipeline (Agent -> Agent) ---
 	// This allows agents to forward data to each other
 	ReplicateChunk(grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]) error
+	// Delete Chunk
+	DeleteChunk(context.Context, *DeleteChunkRequest) (*DeleteChunkResponse, error)
 	mustEmbedUnimplementedCloudSyncServer()
 }
 
@@ -173,6 +188,9 @@ func (UnimplementedCloudSyncServer) InitiateUpload(context.Context, *InitiateUpl
 }
 func (UnimplementedCloudSyncServer) ReplicateChunk(grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]) error {
 	return status.Errorf(codes.Unimplemented, "method ReplicateChunk not implemented")
+}
+func (UnimplementedCloudSyncServer) DeleteChunk(context.Context, *DeleteChunkRequest) (*DeleteChunkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteChunk not implemented")
 }
 func (UnimplementedCloudSyncServer) mustEmbedUnimplementedCloudSyncServer() {}
 func (UnimplementedCloudSyncServer) testEmbeddedByValue()                   {}
@@ -310,6 +328,24 @@ func _CloudSync_ReplicateChunk_Handler(srv interface{}, stream grpc.ServerStream
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CloudSync_ReplicateChunkServer = grpc.ClientStreamingServer[ChunkDataPacket, ReplicationResponse]
 
+func _CloudSync_DeleteChunk_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteChunkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudSyncServer).DeleteChunk(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudSync_DeleteChunk_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudSyncServer).DeleteChunk(ctx, req.(*DeleteChunkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CloudSync_ServiceDesc is the grpc.ServiceDesc for CloudSync service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -340,6 +376,10 @@ var CloudSync_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "InitiateUpload",
 			Handler:    _CloudSync_InitiateUpload_Handler,
+		},
+		{
+			MethodName: "DeleteChunk",
+			Handler:    _CloudSync_DeleteChunk_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

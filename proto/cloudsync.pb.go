@@ -195,6 +195,7 @@ type HeartbeatRequest struct {
 	AgentId          string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
 	StorageUsed      uint64                 `protobuf:"varint,2,opt,name=storage_used,json=storageUsed,proto3" json:"storage_used,omitempty"`
 	AgentHttpAddress string                 `protobuf:"bytes,3,opt,name=agent_http_address,json=agentHttpAddress,proto3" json:"agent_http_address,omitempty"`
+	AgentGrpcAddress string                 `protobuf:"bytes,4,opt,name=agent_grpc_address,json=agentGrpcAddress,proto3" json:"agent_grpc_address,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -246,6 +247,13 @@ func (x *HeartbeatRequest) GetStorageUsed() uint64 {
 func (x *HeartbeatRequest) GetAgentHttpAddress() string {
 	if x != nil {
 		return x.AgentHttpAddress
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetAgentGrpcAddress() string {
+	if x != nil {
+		return x.AgentGrpcAddress
 	}
 	return ""
 }
@@ -885,6 +893,102 @@ func (x *ReplicationResponse) GetSuccess() bool {
 	return false
 }
 
+type DeleteChunkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChunkId       string                 `protobuf:"bytes,1,opt,name=chunk_id,json=chunkId,proto3" json:"chunk_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteChunkRequest) Reset() {
+	*x = DeleteChunkRequest{}
+	mi := &file_proto_cloudsync_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChunkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChunkRequest) ProtoMessage() {}
+
+func (x *DeleteChunkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChunkRequest.ProtoReflect.Descriptor instead.
+func (*DeleteChunkRequest) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DeleteChunkRequest) GetChunkId() string {
+	if x != nil {
+		return x.ChunkId
+	}
+	return ""
+}
+
+type DeleteChunkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteChunkResponse) Reset() {
+	*x = DeleteChunkResponse{}
+	mi := &file_proto_cloudsync_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChunkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChunkResponse) ProtoMessage() {}
+
+func (x *DeleteChunkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_cloudsync_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChunkResponse.ProtoReflect.Descriptor instead.
+func (*DeleteChunkResponse) Descriptor() ([]byte, []int) {
+	return file_proto_cloudsync_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *DeleteChunkResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *DeleteChunkResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 var File_proto_cloudsync_proto protoreflect.FileDescriptor
 
 const file_proto_cloudsync_proto_rawDesc = "" +
@@ -897,11 +1001,12 @@ const file_proto_cloudsync_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"&\n" +
 	"\n" +
 	"HelloReply\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"~\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\xac\x01\n" +
 	"\x10HeartbeatRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12!\n" +
 	"\fstorage_used\x18\x02 \x01(\x04R\vstorageUsed\x12,\n" +
-	"\x12agent_http_address\x18\x03 \x01(\tR\x10agentHttpAddress\"-\n" +
+	"\x12agent_http_address\x18\x03 \x01(\tR\x10agentHttpAddress\x12,\n" +
+	"\x12agent_grpc_address\x18\x04 \x01(\tR\x10agentGrpcAddress\"-\n" +
 	"\x11HeartbeatResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\xb5\x01\n" +
 	"\x14RegisterAgentRequest\x122\n" +
@@ -943,7 +1048,12 @@ const file_proto_cloudsync_proto_rawDesc = "" +
 	"\bchunk_id\x18\x02 \x01(\tR\achunkId\x121\n" +
 	"\x14forwarding_addresses\x18\x03 \x03(\tR\x13forwardingAddresses\"/\n" +
 	"\x13ReplicationResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess2\x91\x04\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"/\n" +
+	"\x12DeleteChunkRequest\x12\x19\n" +
+	"\bchunk_id\x18\x01 \x01(\tR\achunkId\"I\n" +
+	"\x13DeleteChunkResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xdf\x04\n" +
 	"\tCloudSync\x124\n" +
 	"\x04Ping\x12\x16.cloudsync.PingRequest\x1a\x14.cloudsync.PingReply\x12:\n" +
 	"\bSayHello\x12\x17.cloudsync.HelloRequest\x1a\x15.cloudsync.HelloReply\x12R\n" +
@@ -951,7 +1061,8 @@ const file_proto_cloudsync_proto_rawDesc = "" +
 	"\tHeartbeat\x12\x1b.cloudsync.HeartbeatRequest\x1a\x1c.cloudsync.HeartbeatResponse\x12O\n" +
 	"\fRefreshToken\x12\x1e.cloudsync.RefreshTokenRequest\x1a\x1f.cloudsync.RefreshTokenResponse\x12U\n" +
 	"\x0eInitiateUpload\x12 .cloudsync.InitiateUploadRequest\x1a!.cloudsync.InitiateUploadResponse\x12N\n" +
-	"\x0eReplicateChunk\x12\x1a.cloudsync.ChunkDataPacket\x1a\x1e.cloudsync.ReplicationResponse(\x01B'Z%github.com/Ayush-Vish/CloudSync/protob\x06proto3"
+	"\x0eReplicateChunk\x12\x1a.cloudsync.ChunkDataPacket\x1a\x1e.cloudsync.ReplicationResponse(\x01\x12L\n" +
+	"\vDeleteChunk\x12\x1d.cloudsync.DeleteChunkRequest\x1a\x1e.cloudsync.DeleteChunkResponseB'Z%github.com/Ayush-Vish/CloudSync/protob\x06proto3"
 
 var (
 	file_proto_cloudsync_proto_rawDescOnce sync.Once
@@ -965,7 +1076,7 @@ func file_proto_cloudsync_proto_rawDescGZIP() []byte {
 	return file_proto_cloudsync_proto_rawDescData
 }
 
-var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_proto_cloudsync_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_proto_cloudsync_proto_goTypes = []any{
 	(*PingRequest)(nil),            // 0: cloudsync.PingRequest
 	(*PingReply)(nil),              // 1: cloudsync.PingReply
@@ -983,6 +1094,8 @@ var file_proto_cloudsync_proto_goTypes = []any{
 	(*ChunkDataPacket)(nil),        // 13: cloudsync.ChunkDataPacket
 	(*ChunkHeader)(nil),            // 14: cloudsync.ChunkHeader
 	(*ReplicationResponse)(nil),    // 15: cloudsync.ReplicationResponse
+	(*DeleteChunkRequest)(nil),     // 16: cloudsync.DeleteChunkRequest
+	(*DeleteChunkResponse)(nil),    // 17: cloudsync.DeleteChunkResponse
 }
 var file_proto_cloudsync_proto_depIdxs = []int32{
 	12, // 0: cloudsync.InitiateUploadResponse.chunks:type_name -> cloudsync.ChunkEntry
@@ -994,15 +1107,17 @@ var file_proto_cloudsync_proto_depIdxs = []int32{
 	8,  // 6: cloudsync.CloudSync.RefreshToken:input_type -> cloudsync.RefreshTokenRequest
 	10, // 7: cloudsync.CloudSync.InitiateUpload:input_type -> cloudsync.InitiateUploadRequest
 	13, // 8: cloudsync.CloudSync.ReplicateChunk:input_type -> cloudsync.ChunkDataPacket
-	1,  // 9: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
-	3,  // 10: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
-	7,  // 11: cloudsync.CloudSync.RegisterAgent:output_type -> cloudsync.RegisterAgentResponse
-	5,  // 12: cloudsync.CloudSync.Heartbeat:output_type -> cloudsync.HeartbeatResponse
-	9,  // 13: cloudsync.CloudSync.RefreshToken:output_type -> cloudsync.RefreshTokenResponse
-	11, // 14: cloudsync.CloudSync.InitiateUpload:output_type -> cloudsync.InitiateUploadResponse
-	15, // 15: cloudsync.CloudSync.ReplicateChunk:output_type -> cloudsync.ReplicationResponse
-	9,  // [9:16] is the sub-list for method output_type
-	2,  // [2:9] is the sub-list for method input_type
+	16, // 9: cloudsync.CloudSync.DeleteChunk:input_type -> cloudsync.DeleteChunkRequest
+	1,  // 10: cloudsync.CloudSync.Ping:output_type -> cloudsync.PingReply
+	3,  // 11: cloudsync.CloudSync.SayHello:output_type -> cloudsync.HelloReply
+	7,  // 12: cloudsync.CloudSync.RegisterAgent:output_type -> cloudsync.RegisterAgentResponse
+	5,  // 13: cloudsync.CloudSync.Heartbeat:output_type -> cloudsync.HeartbeatResponse
+	9,  // 14: cloudsync.CloudSync.RefreshToken:output_type -> cloudsync.RefreshTokenResponse
+	11, // 15: cloudsync.CloudSync.InitiateUpload:output_type -> cloudsync.InitiateUploadResponse
+	15, // 16: cloudsync.CloudSync.ReplicateChunk:output_type -> cloudsync.ReplicationResponse
+	17, // 17: cloudsync.CloudSync.DeleteChunk:output_type -> cloudsync.DeleteChunkResponse
+	10, // [10:18] is the sub-list for method output_type
+	2,  // [2:10] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -1023,7 +1138,7 @@ func file_proto_cloudsync_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_cloudsync_proto_rawDesc), len(file_proto_cloudsync_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

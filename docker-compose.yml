@@ -1,5 +1,5 @@
 services:
-  # 1. Database (Identity & Incentives)
+  # 1. Database
   postgres:
     image: postgres:14-alpine
     container_name: cloudsync_db
@@ -15,36 +15,58 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Master Node (The Brain)
+  # 2. Master Node
   master:
-    build: .
+    build: 
+      context: .
+      dockerfile: Dockerfile
     container_name: cloudsync_master
     command: /app/master
     ports:
-      - "8080:8080"   # HTTP API (Browser uploads)
-      - "50051:50051" # gRPC (Agent comms)
+      - "8080:8080"   # HTTP API
+      - "50051:50051" # gRPC
     environment:
-      # Connect to the postgres service defined above
       DATABASE_DSN: "host=postgres user=cloudsync password=password dbname=cloudsync_db port=5432 sslmode=disable"
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
-      - ./data_master:/data # Persist logs/checkpoints to your host machine
+      - ./data_master:/data
 
-  # 3. Agent Nodes (The Storage)
+  # 3. Agent Nodes (Scalable)
   agent:
-    build: .
-    # No container_name, so we can scale it (agent-1, agent-2...)
-    command: /app/agent
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    command: /app/agent start --port=5000
     environment:
-      # Tells the agent to skip the "Survey" interactive mode
       AUTO_REGISTER: "true"
-      # Points to the master container
       MASTER_ADDR: "master:50051"
+      # If running 1 agent, we can hardcode this to localhost:5001 (mapped below)
+      # If running multiple, this needs to be dynamic or use internal Docker IPs
+      # For now, let's assume 1 Agent for easy localhost testing:
+      ADVERTISED_URL: "http://localhost:5001" 
     volumes:
-      # Each agent gets its own internal storage
       - /data/storage
+    depends_on:
+      - master
+    ports:
+      # Map Host Port 5001 -> Container Port 5000
+      # We use a range so if you scale up, it grabs 5002, 5003, etc.
+      - "5001-5005:5000"
+
+  # 4. Frontend (Next.js)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: cloudsync_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # This variable is available at build time / server runtime
+      # Ideally, for browser access, your Master URL should be public.
+      NEXT_PUBLIC_MASTER_URL: "http://localhost:8080"
     depends_on:
       - master
 

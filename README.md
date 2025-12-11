@@ -1,5 +1,3 @@
-Here is the revised `README.md`.
-
 # ☁️ **CloudSync: A Distributed Storage Cloud**
 
 ![alt text](image.png)
@@ -15,12 +13,14 @@ It is designed as a **distributed file system** for large-scale, data-intensive 
 CloudSync is composed of two primary components:
 
 ### 🧠 **Master Node (Go)**
+
 The **control plane** of the entire system.
 * Responsible for **file system metadata** (Namespace, Chunk mappings).
 * Handles **agent health monitoring**, **load balancing**, and **access control**.
 * **Crucial:** It acts as a coordinator only. It does **not** process file data, preventing network bottlenecks.
 
 ### 💾 **Agent Node (Go Client)**
+
 The **storage engine** running on user machines.
 * **Hybrid Server:** Runs both a **gRPC Server** (for internal pipeline) and an **HTTP Server** (for direct browser uploads).
 * Manages **physical storage** of chunks on local disk.
@@ -160,15 +160,13 @@ graph TD
   * ☐ Load testing (Network saturation tests)
   * ☐ Final Documentation
 
-
-
 -----
 
 ## 🚀 **Getting Started**
 
 ### **Prerequisites**
 
-  * Go 1.22+
+  * Go 1.24+
   * Docker & Docker Compose
   * PostgreSQL 14+
 

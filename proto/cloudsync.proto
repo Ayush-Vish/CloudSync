@@ -19,6 +19,9 @@ service CloudSync {
   // --- Replication Pipeline (Agent -> Agent) ---
   // This allows agents to forward data to each other
   rpc ReplicateChunk(stream ChunkDataPacket) returns (ReplicationResponse);
+
+  // Delete Chunk
+  rpc DeleteChunk (DeleteChunkRequest) returns (DeleteChunkResponse);
 }
 
 // --- Lifecycle Messages ---
@@ -32,6 +35,7 @@ message HeartbeatRequest {
   string agent_id = 1;
   uint64 storage_used = 2; 
   string agent_http_address = 3; 
+  string agent_grpc_address = 4;
 }
 message HeartbeatResponse { string message = 1; }
 
@@ -89,4 +93,13 @@ message ChunkHeader {
 
 message ReplicationResponse {
   bool success = 1;
+}
+
+message DeleteChunkRequest {
+  string chunk_id = 1;
+}
+
+message DeleteChunkResponse{
+  bool success = 1;
+  string message = 2;
 }

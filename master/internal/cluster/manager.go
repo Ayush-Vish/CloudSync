@@ -11,6 +11,7 @@ type AgentInfo struct {
 	HTTPAddress   string
 	UsedStorage   int64
 	LastHeartbeat time.Time
+	GRPCAddress   string
 }
 type AgentManager struct {
 	agents map[string]*AgentInfo // AgentId -> AgentInfo
@@ -27,13 +28,14 @@ func NewAgentManager() *AgentManager {
 	}
 }
 
-func (am *AgentManager) RegisterHeartbeat(agentId string, httpAddr string, used uint64) {
+func (am *AgentManager) RegisterHeartbeat(agentId string, httpAddr string, grpcAddr string, used uint64) {
 	am.mu.Lock()
 	defer am.mu.Unlock()
 	am.agents[agentId] = &AgentInfo{
 		ID:            agentId,
 		HTTPAddress:   httpAddr,
 		UsedStorage:   int64(used),
+		GRPCAddress:   grpcAddr,
 		LastHeartbeat: time.Now(),
 	}
 	// TODO: if candidates <  Some threshold, we should upload the files to could [S3] storage
@@ -65,4 +67,15 @@ func (am *AgentManager) GetAgentAddress(agentID string) (string, error) {
 		return "", fmt.Errorf("agent offline")
 	}
 	return agent.HTTPAddress, nil
+}
+
+func (am *AgentManager) GetGRPCAddress(agentID string) (string, error) {
+	am.mu.RLock()
+	defer am.mu.RUnlock()
+
+	agent, exists := am.agents[agentID]
+	if !exists {
+		return "", fmt.Errorf("agent offline")
+	}
+	return agent.GRPCAddress, nil
 }

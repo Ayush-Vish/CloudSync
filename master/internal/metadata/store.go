@@ -148,3 +148,11 @@ func (s *InMemoryStore) RegisterChunkLocation(chunkID, agentID string) {
 	// Add the agent to the set
 	chunk.Locations[agentID] = true
 }
+func (s *InMemoryStore) DeleteFile(fileID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.Files, fileID)
+	// TODO: Remove chunks from s.Chunks
+	// Also Some shit About the Garbage Collection
+}
+
