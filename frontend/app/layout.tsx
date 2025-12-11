@@ -1,31 +1,36 @@
-import type React from "react"
-import type { Metadata } from "next"
+
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import { Analytics } from "@vercel/analytics/next"
-import { Suspense } from "react"
-import "./globals.css"
+
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext"; // Import AuthProvider
+import { Suspense } from "react";
+
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "CloudSync - Decentralized Storage Cloud",
-  description:
-    "Store your data securely or turn unused disk space into passive income with CloudSync distributed storage network.",
-  generator: "v0.app",
-}
+  title: "CloudSync - Distributed Storage",
+  description: "Next Gen Distributed Storage System",
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" >
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>
         <Suspense fallback={<div>Loading...</div>}>
-          {children}
+          <AuthProvider>
+            {children}
+          </AuthProvider>
           <Analytics />
         </Suspense>
       </body>
     </html>
-  )
+  );
 }

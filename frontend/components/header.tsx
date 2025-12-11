@@ -39,6 +39,9 @@ export function Header() {
             <Button size="sm" asChild>
               <Link href="#download">Get Started</Link>
             </Button>
+            <Button size="sm" asChild>
+              <Link href="/login">Log In</Link>
+            </Button> 
           </div>
         </div>
       </div>

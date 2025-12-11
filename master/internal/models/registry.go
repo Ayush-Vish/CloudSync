@@ -2,7 +2,7 @@ package models
 
 func GetAllModels() []interface{} {
 	return []interface{}{
+		&User{},
 		&Agent{},
-		// &User{},     // <-- Add your future User model here
 	}
 }

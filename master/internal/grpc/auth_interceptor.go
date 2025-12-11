@@ -32,7 +32,8 @@ func AuthInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServe
 	}
 
 	token := values[0]
-	agentID, err := auth.ValidateJWT(token)
+	agentClaims, err := auth.ValidateJWT(token)
+	agentID := agentClaims.UserID
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
 			return nil, status.Error(codes.Unauthenticated, "token has expired")
@@ -41,7 +42,6 @@ func AuthInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServe
 		return nil, status.Errorf(codes.Unauthenticated, "invalid token")
 	}
 
-	// Add agentID to the context for use in RPC handlers
 	ctx = context.WithValue(ctx, "agent_id", agentID)
 	log.Printf("Authenticated request from agent: %s", agentID)
 

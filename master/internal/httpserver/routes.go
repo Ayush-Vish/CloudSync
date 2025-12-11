@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Ayush-Vish/CloudSync/master/internal/auth"
 	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
 	"github.com/Ayush-Vish/CloudSync/master/internal/metadata"
 	pb "github.com/Ayush-Vish/CloudSync/proto"
@@ -16,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"gorm.io/gorm"
 )
 
 const ChunkSize = 1 * 1024 * 1024 // 1 MB
@@ -24,17 +26,20 @@ type Server struct {
 	router  *gin.Engine
 	meta    *metadata.Manager
 	cluster *cluster.AgentManager
+	db      *gorm.DB
 }
 
-func NewServer(meta *metadata.Manager, cluster *cluster.AgentManager) *Server {
+func NewServer(meta *metadata.Manager, cluster *cluster.AgentManager, db *gorm.DB) *Server {
 	r := gin.Default()
 
 	// Enable CORS so browsers can talk to us
 	// This is critical for the initial handshake
+
 	r.Use(func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(204)
 			return
@@ -46,6 +51,7 @@ func NewServer(meta *metadata.Manager, cluster *cluster.AgentManager) *Server {
 		router:  r,
 		meta:    meta,
 		cluster: cluster,
+		db:      db,
 	}
 
 	s.registerRoutes()
@@ -55,12 +61,52 @@ func NewServer(meta *metadata.Manager, cluster *cluster.AgentManager) *Server {
 func (s *Server) Run(addr string) error {
 	return s.router.Run(addr)
 }
+func authMiddleware(requiredRoles ...auth.Role) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Try Cookie first
+		tokenString, err := c.Cookie("auth_token")
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "No auth cookie found"})
+			return
+		}
 
+		// Validate Token (Using your existing auth package)
+		claims, err := auth.ValidateJWT(tokenString)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+			return
+		}
+
+		if len(requiredRoles) > 0 {
+			isAuthorized := false
+			for _, role := range requiredRoles {
+				if claims.Role == role {
+					isAuthorized = true
+					break
+				}
+			}
+			if !isAuthorized {
+				c.AbortWithStatusJSON(403, gin.H{
+					"error": "Insufficient permissions"})
+			}
+		}
+		c.Set("user_id", claims.UserID)
+		c.Set("role", claims.Role)
+		c.Next()
+	}
+}
 func (s *Server) registerRoutes() {
 	s.router.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
+	authGroup := s.router.Group("/auth")
+	{
+		authGroup.POST("/register", s.handleRegister)
+		authGroup.POST("/login", s.handleLogin)
+		authGroup.POST("/logout", s.handleLogout)
 
+		authGroup.GET("/me", authMiddleware(auth.RoleUser), s.handleMe)
+	}
 	// Browser calls this BEFORE uploading
 	s.router.POST("/upload/initiate", s.handleInitiateUpload)
 	s.router.GET("/files", s.handleListFiles)

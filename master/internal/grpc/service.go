@@ -87,7 +87,7 @@ func (s *CloudSyncService) RegisterAgent(ctx context.Context, req *pb.RegisterAg
 		return nil, status.Error(codes.Internal, "could not create agent in database")
 	}
 
-	tokenString, err := auth.GenerateJWT(newAgent.ID.String())
+	tokenString, err := auth.GenerateJWT(newAgent.ID.String(), auth.RoleAgent)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to generate auth token")
 	}
@@ -119,7 +119,7 @@ func (s *CloudSyncService) RefreshToken(ctx context.Context, req *pb.RefreshToke
 	}
 
 	// Generate a new token with a new expiration date.
-	tokenString, err := auth.GenerateJWT(agent.ID.String())
+	tokenString, err := auth.GenerateJWT(agent.ID.String(), auth.RoleAgent)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to generate new token")
 	}
