@@ -27,6 +27,7 @@ services:
       - "50051:50051" # gRPC
     environment:
       DATABASE_DSN: "host=postgres user=cloudsync password=password dbname=cloudsync_db port=5432 sslmode=disable"
+      REPLICATION_FACTOR: "3"
     depends_on:
       postgres:
         condition: service_healthy

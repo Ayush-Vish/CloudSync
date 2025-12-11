@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"path/filepath"
+	"time"
 )
 
 // --- Public Messages for Logging ---
@@ -18,6 +19,8 @@ type Manager struct {
 	store *InMemoryStore
 	opLog *OperationLog
 	cp    *Checkpointer
+	//
+	shutDownCh chan struct{}
 }
 
 func NewManager(dataDir string) (*Manager, error) {
@@ -64,11 +67,14 @@ func NewManager(dataDir string) (*Manager, error) {
 
 	})
 
-	return &Manager{
-		store: store,
-		opLog: opLog,
-		cp:    cp,
-	}, nil
+	mgr := &Manager{
+		store:      store,
+		opLog:      opLog,
+		cp:         cp,
+		shutDownCh: make(chan struct{}),
+	}
+	go mgr.runCheckPointer(1 * time.Minute)
+	return mgr, nil
 
 }
 
@@ -149,4 +155,31 @@ func (m *Manager) DeleteFile(fileID string) error {
 	// 2. Update RAM
 	m.store.DeleteFile(fileID)
 	return nil
+}
+
+func (m *Manager) runCheckPointer(interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			if err := m.cp.Save(m.store); err != nil {
+				log.Printf("Checkpoint failed: %v", err)
+				continue
+			}
+
+			// Delete the old logs.
+			if err := m.opLog.Truncate(); err != nil {
+				log.Printf("Failed to truncate log: %v", err)
+			}
+		case <-m.shutDownCh:
+			log.Println("Stopping Checkpointer...")
+			return
+		}
+	}
+}
+
+func (m *Manager) Close() {
+	close(m.shutDownCh)
+	m.cp.Save(m.store)
 }

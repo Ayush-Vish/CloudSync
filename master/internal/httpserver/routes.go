@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/Ayush-Vish/CloudSync/master/internal/cluster"
@@ -97,9 +99,16 @@ func (s *Server) handleInitiateUpload(c *gin.Context) {
 	// 2. Select Agents
 	// We ask for at least 1 agent. In a real scenario with replication,
 	// you might ask for 3 distinct agents per chunk.
-	availableAgents, err := s.cluster.SelectAgents(1)
+	replicationFactor := 1
+	if envFactor := os.Getenv("REPLICATION_FACTOR"); envFactor != "" {
+		if val, err := strconv.Atoi(envFactor); err == nil {
+			replicationFactor = val
+		}
+	}
+
+	availableAgents, err := s.cluster.SelectAgents(replicationFactor)
 	if err != nil {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "No storage agents available"})
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": fmt.Sprintf("Not enough agents active. Required: %d", replicationFactor)})
 		return
 	}
 

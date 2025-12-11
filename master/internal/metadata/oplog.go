@@ -12,9 +12,9 @@ import (
 type OpType string
 
 const (
-	OpCreateFile  OpType = "CREATE_FILE"
-	OpCommitFile  OpType = "COMMIT_FILE"
-	OpAddChunk    OpType = "ADD_CHUNK"
+	OpCreateFile OpType = "CREATE_FILE"
+	OpCommitFile OpType = "COMMIT_FILE"
+	OpAddChunk   OpType = "ADD_CHUNK"
 	OpDeleteFile OpType = "DELETE_FILE"
 )
 
@@ -81,4 +81,10 @@ func (l *OperationLog) Replay(callback func(LogEntry)) error {
 		}
 	}
 	return scanner.Err()
+}
+
+func (l *OperationLog) Truncate() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.file.Truncate(0)
 }

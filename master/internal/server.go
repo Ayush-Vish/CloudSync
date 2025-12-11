@@ -21,14 +21,12 @@ import (
 func Run() error {
 	// 1. Initialize Database
 	config := db.PostgresConfig{
-		// Ideally load from env variables
+		// Use env var in production!
 		DSN: "postgresql://neondb_owner:npg_lIJ5pnREm3Wg@ep-green-cherry-ae7e5e5n-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
-		// DSN: os.Getenv("DATABASE_DSN"),
 	}
 	database := db.Connect(config)
-	// db.RunMigrations(database)
 
-	// 2. Initialize In-Memory Metadata (The GFS Brain)
+	// 2. Initialize Metadata
 	if err := os.MkdirAll("./data", 0755); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)
 	}
@@ -37,25 +35,21 @@ func Run() error {
 		log.Fatalf("Failed to initialize metadata manager: %v", err)
 	}
 
-	// 3. Initialize Cluster Manager (Tracks active Agents)
+	// 3. Initialize Cluster Manager
 	agentMgr := cluster.NewAgentManager()
 
-	// 4. Initialize HTTP Server (Control Plane for Browser)
-	// We inject metadata and agent managers so the API can coordinate uploads.
+	// 4. Initialize HTTP & gRPC Servers
 	httpServerWrapper := httpserver.NewServer(metaMgr, agentMgr)
-
-	// 5. Initialize gRPC Server (Internal Comm)
 	gRPCServer := grpcserv.NewServer(
 		grpcserv.UnaryInterceptor(grpc.AuthInterceptor),
 	)
-
 	pb.RegisterCloudSyncServer(gRPCServer, &grpc.CloudSyncService{
 		DB:              database,
 		MetadataManager: metaMgr,
 		AgentManager:    agentMgr,
 	})
 
-	// --- Start Listeners ---
+	// --- Start Listeners (Background) ---
 
 	// Start gRPC
 	lis, err := net.Listen("tcp", ":50051")
@@ -77,19 +71,32 @@ func Run() error {
 		}
 	}()
 
-	// --- Graceful Shutdown ---
+	// --- Graceful Shutdown (BLOCKING) ---
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+
+	log.Println("🚀 Master Node Running. Press Ctrl+C to stop.")
+
+	// 🛑 THIS LINE PAUSES THE PROGRAM UNTIL YOU STOP IT
 	<-stop
 
-	log.Println("Shutting down servers...")
+	log.Println("\n⚠️ Shutting down servers...")
+
+	// 1. Save Metadata Snapshot (Critical!)
+	log.Println("Saving metadata...")
+	metaMgr.Close()
+
+	// 2. Stop gRPC (Finish active requests)
+	log.Println("Stopping gRPC...")
 	gRPCServer.GracefulStop()
 
+	// 3. Close Database
 	if sqlDB, err := database.DB(); err == nil {
+		log.Println("Closing Database...")
 		sqlDB.Close()
 	}
 
-	log.Println("Server exited properly")
+	log.Println("✅ Server exited properly")
 	return nil
 }

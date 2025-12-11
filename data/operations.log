@@ -1,4 +1,0 @@
-{"type":"CREATE_FILE","timestamp":"2025-12-11T19:37:54.106728596+05:30","data":{"file_id":"2b3d1d31-27d3-4a21-a49c-e94b8c3f5c3d","filename":"WhatsApp Image 2025-12-10 at 2.25.40 PM.jpeg","size":100119}}
-{"type":"ADD_CHUNK","timestamp":"2025-12-11T19:37:54.110939683+05:30","data":{"file_id":"2b3d1d31-27d3-4a21-a49c-e94b8c3f5c3d","chunk_id":"b87f478a-2738-4b81-b29b-667deea5ee49"}}
-{"type":"COMMIT_FILE","timestamp":"2025-12-11T19:37:54.143072051+05:30","data":{"file_id":"2b3d1d31-27d3-4a21-a49c-e94b8c3f5c3d"}}
-{"type":"DELETE_FILE","timestamp":"2025-12-11T19:38:14.023695047+05:30","data":{"file_id":"2b3d1d31-27d3-4a21-a49c-e94b8c3f5c3d"}}
