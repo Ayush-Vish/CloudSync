@@ -216,7 +216,7 @@ func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 	// 2. Start HTTP Data Server (Port 5000)
 	// ---------------------------------------------------------
 	httpPort := "5000"
-	dataServer := server.NewDataServer(cfg.StoragePath)
+	dataServer := server.NewDataServer(cfg.StoragePath, cfg.AgentID, cfg.MasterURL)
 	go func() {
 		log.Printf("🚀 Starting HTTP Data Server on :%s", httpPort)
 		if err := dataServer.Start(":" + httpPort); err != nil {

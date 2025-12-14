@@ -14,14 +14,14 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// GRPCServer handles inter-agent and master-agent commands
+// this handles the interagent and master<->agent communication
+
 type GRPCServer struct {
 	pb.UnimplementedCloudSyncServer
 	storagePath string
 }
 
 // NewGRPCServer creates the gRPC handler
-// THIS IS THE FUNCTION MAIN.GO IS LOOKING FOR
 func NewGRPCServer(storagePath string) *GRPCServer {
 	return &GRPCServer{storagePath: storagePath}
 }
@@ -42,31 +42,53 @@ func (s *GRPCServer) ReplicateChunk(stream pb.CloudSync_ReplicateChunkServer) er
 	var nextStream pb.CloudSync_ReplicateChunkClient
 	var nextConn *grpc.ClientConn
 
-	if len(header.ForwardingAddresses) > 0 {
-		nextTarget := header.ForwardingAddresses[0]
-		remainingTargets := header.ForwardingAddresses[1:]
+	// We loop through targets until we find one that works.
+	// If Agent B is dead, we try Agent C immediately.
+	targets := header.ForwardingAddresses
+	var failedAgents []string
 
-		log.Printf("🔗 Pipelining: Forwarding chunk %s to %s", header.ChunkId, nextTarget)
+	for i, targetAddr := range targets {
+		log.Printf("🔗 Pipelining: Attempting to forward chunk %s to %s", header.ChunkId, targetAddr)
 
-		// Connect to the next agent
-		nextConn, err = grpc.Dial(nextTarget, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if err == nil {
-			cl := pb.NewCloudSyncClient(nextConn)
-			nextStream, _ = cl.ReplicateChunk(context.Background())
-
-			// Send modified header forward
-			nextStream.Send(&pb.ChunkDataPacket{
-				Payload: &pb.ChunkDataPacket_Header{
-					Header: &pb.ChunkHeader{
-						FileId:              header.FileId,
-						ChunkId:             header.ChunkId,
-						ForwardingAddresses: remainingTargets,
-					},
-				},
-			})
-		} else {
-			log.Printf("⚠️ Pipeline Broken: Could not connect to %s", nextTarget)
+		conn, err := grpc.NewClient(targetAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			log.Printf("⚠️ Pipeline Warning: Could not dial %s: %v. Skipping...", targetAddr, err)
+			failedAgents = append(failedAgents, targetAddr)
+			continue
 		}
+
+		cl := pb.NewCloudSyncClient(conn)
+		stream, err := cl.ReplicateChunk(context.Background())
+		if err != nil {
+			log.Printf("⚠️ Pipeline Warning: Connection accepted but stream failed to %s: %v. Skipping...", targetAddr, err)
+			conn.Close()
+			failedAgents = append(failedAgents, targetAddr)
+			continue
+		}
+
+		remainingTargets := targets[i+1:]
+
+		err = stream.Send(&pb.ChunkDataPacket{
+			Payload: &pb.ChunkDataPacket_Header{
+				Header: &pb.ChunkHeader{
+					FileId:              header.FileId,
+					ChunkId:             header.ChunkId,
+					ForwardingAddresses: remainingTargets,
+				},
+			},
+		})
+
+		if err != nil {
+			log.Printf("⚠️ Pipeline Warning: Failed to send header to %s. Skipping...", targetAddr)
+			stream.CloseAndRecv()
+			conn.Close()
+			failedAgents = append(failedAgents, targetAddr)
+			continue
+		}
+		// Break as soon as we find a working neighbor
+		nextConn = conn
+		nextStream = stream
+		break
 	}
 
 	// 3. Data Loop (Read -> WriteDisk -> WriteNet)
@@ -101,12 +123,23 @@ func (s *GRPCServer) ReplicateChunk(stream pb.CloudSync_ReplicateChunkServer) er
 
 	// 4. Cleanup
 	if nextStream != nil {
-		nextStream.CloseAndRecv()
+		resp, err := nextStream.CloseAndRecv()
+		if err != nil {
+			log.Printf("⚠️ Error receiving response from next node: %v", err)
+
+		} else {
+			if len(resp.FailedAgents) > 0 {
+				failedAgents = append(failedAgents, resp.FailedAgents...)
+			}
+		}
 		nextConn.Close()
 	}
 
 	log.Printf("✅ Chunk %s replicated successfully via gRPC", header.ChunkId)
-	return stream.SendAndClose(&pb.ReplicationResponse{Success: true})
+	return stream.SendAndClose(&pb.ReplicationResponse{
+		Success:      true,
+		FailedAgents: failedAgents,
+	})
 }
 
 // DeleteChunk handles deletion requests from the Master

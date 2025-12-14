@@ -1,5 +1,6 @@
 {
-  "name": "my-v0-project",
+  "name": "cloudsync",
+  "description": "A cloud synchronization tool",
   "version": "0.1.0",
   "private": true,
   "scripts": {

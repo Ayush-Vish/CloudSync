@@ -202,3 +202,33 @@ func (s *CloudSyncService) DeleteChunk(ctx context.Context, req *pb.DeleteChunkR
 
 	return &pb.DeleteChunkResponse{Success: true, Message: "Deleted successfully"}, nil
 }
+func (s *CloudSyncService) ReportReplicationStatus(ctx context.Context, req *pb.ReplicationStatusRequest) (*pb.ReplicationStatusResponse, error) {
+	log.Printf("📝 Replication Report for Chunk %s: Success=%v, Failures=%v",
+		req.ChunkId, req.Success, req.FailedAgents)
+
+	if !req.Success {
+		// The Primary Agent itself failed to handle the data
+		log.Printf("❌ Critical: Primary Agent failed upload for %s", req.ChunkId)
+		return &pb.ReplicationStatusResponse{Ack: true, Command: "ABORT"}, nil
+	}
+
+	// 1. Commit Metadata
+	// Mark the file as "Active" and record the Primary Agent as a holder
+	// s.MetadataManager.ActivateChunk(req.ChunkId, req.PrimaryAgentId)
+
+	// 2. Check for degraded state
+	if len(req.FailedAgents) > 0 {
+		log.Printf("⚠️ Chunk %s is under-replicated. Failed nodes: %v", req.ChunkId, req.FailedAgents)
+
+		// 3. Trigger Repair (Simulated)
+		// In a real system, you would add this to a job queue:
+		// s.Replicator.ScheduleRepair(req.ChunkId, req.FailedAgents)
+
+		return &pb.ReplicationStatusResponse{
+			Ack:     true,
+			Command: "REPLICATE_TO_NEW_NODE", // Hint to agent (optional)
+		}, nil
+	}
+
+	return &pb.ReplicationStatusResponse{Ack: true, Command: "OK"}, nil
+}

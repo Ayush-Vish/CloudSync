@@ -5,23 +5,24 @@ package cloudsync;
 option go_package = "github.com/Ayush-Vish/CloudSync/proto";
 
 service CloudSync {
-  // --- Agent Lifecycle ---
+  // Agent Lifecycle 
   rpc Ping (PingRequest) returns (PingReply);
   rpc SayHello (HelloRequest) returns (HelloReply);
   rpc RegisterAgent (RegisterAgentRequest) returns (RegisterAgentResponse);
   rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
 
-  // --- Upload Orchestration (Client -> Master) ---
-  // Step 1: Client tells Master "I want to upload a file"
+  // Upload Orchestration (Client -> Master) Backup endpoint for grpc Aleady Implemented via HTTP 
   rpc InitiateUpload(InitiateUploadRequest) returns (InitiateUploadResponse);
 
-  // --- Replication Pipeline (Agent -> Agent) ---
-  // This allows agents to forward data to each other
+  // Replication Pipeline (Agent -> Agent)
   rpc ReplicateChunk(stream ChunkDataPacket) returns (ReplicationResponse);
 
   // Delete Chunk
   rpc DeleteChunk (DeleteChunkRequest) returns (DeleteChunkResponse);
+
+  // Commit and ReCovery Signal 
+  rpc ReportReplicationStatus(ReplicationStatusRequest) returns (ReplicationStatusResponse);
 }
 
 // --- Lifecycle Messages ---
@@ -93,6 +94,8 @@ message ChunkHeader {
 
 message ReplicationResponse {
   bool success = 1;
+  string message = 2;
+  repeated string failed_agents = 3;
 }
 
 message DeleteChunkRequest {
@@ -102,4 +105,19 @@ message DeleteChunkRequest {
 message DeleteChunkResponse{
   bool success = 1;
   string message = 2;
+}
+
+// --- Replication Status Messages ---
+
+message ReplicationStatusRequest {
+  string file_id = 1;
+  string chunk_id = 2;
+  string primary_agent_id = 3;
+  bool success = 4;
+  repeated string failed_agents = 5; 
+}
+
+message ReplicationStatusResponse {
+  bool ack = 1;
+  string command = 2;
 }
