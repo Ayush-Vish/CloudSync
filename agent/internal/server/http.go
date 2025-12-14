@@ -53,7 +53,8 @@ func corsMiddleware() gin.HandlerFunc {
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "PUT, POST, OPTIONS")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Upload-Token, X-Replication-Targets")
 		if c.Request.Method == "OPTIONS" {
-
+			c.AbortWithStatus(204)
+			return
 		}
 		c.Next()
 	}

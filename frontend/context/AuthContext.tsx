@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!loading && !user) {
             const publicRoutes = ['/login', '/register', '/']; // Allow landing page
             if (!publicRoutes.includes(pathname)) {
-                router.push('/login');
+                // router.push('/login');
             }
         }
     }, [user, loading, pathname, router]);

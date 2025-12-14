@@ -286,6 +286,7 @@ func (s *Server) handleDeleteFile(c *gin.Context) {
 	fileID := c.Param("file_id")
 
 	// 1. Find File Metadata (To get the list of chunks)
+	log.Printf("Deleting the File ID:%s\n", fileID)
 	fileNode, err := s.meta.FindFile(fileID)
 	if err != nil {
 		c.JSON(404, gin.H{"error": "File not found"})
