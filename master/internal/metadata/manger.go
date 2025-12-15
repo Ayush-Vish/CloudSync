@@ -183,3 +183,96 @@ func (m *Manager) Close() {
 	close(m.shutDownCh)
 	m.cp.Save(m.store)
 }
+
+// --- Visualization Structures ---
+
+type TopologyGraph struct {
+	Nodes []VisNode `json:"nodes"`
+	Links []VisLink `json:"links"`
+}
+
+type VisNode struct {
+	ID    string `json:"id"`
+	Group string `json:"group"`          // "file", "chunk", "agent"
+	Label string `json:"label"`          // Display name
+	Size  int    `json:"size,omitempty"` // For scaling nodes
+}
+
+type VisLink struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+	Value  int    `json:"value"`
+}
+
+func (m *Manager) GetTopologySnapshot() TopologyGraph {
+	// We get a list of files first
+	files := m.store.ListFiles()
+
+	nodes := []VisNode{}
+	links := []VisLink{}
+
+	// Track unique agents to avoid creating duplicate nodes
+	agentSet := make(map[string]bool)
+
+	for _, f := range files {
+		// A. Add FILE Node
+		nodes = append(nodes, VisNode{
+			ID:    "FILE_" + f.ID,
+			Group: "file",
+			Label: f.Name,
+			Size:  20,
+		})
+
+		// Iterate through the Chunk IDs stored in the file
+		for _, chunkID := range f.Chunks {
+			// Create a unique visualization ID for the chunk
+			visChunkID := "CHUNK_" + chunkID
+
+			// B. Add CHUNK Node
+			nodes = append(nodes, VisNode{
+				ID:    visChunkID,
+				Group: "chunk",
+				Label: "Chunk " + chunkID[:4] + "...",
+				Size:  10,
+			})
+
+			// Link File -> Chunk
+			links = append(links, VisLink{
+				Source: "FILE_" + f.ID,
+				Target: visChunkID,
+				Value:  1,
+			})
+
+			// --- CROSS REFERENCE LOOKUP ---
+			// Now we must look up the Chunk details to find the Agents
+			chunkInfo, err := m.store.GetChunk(chunkID)
+			if err == nil && chunkInfo != nil {
+
+				// Iterate through the locations map[string]bool
+				for agentID := range chunkInfo.Locations {
+					agentNodeID := "AGENT_" + agentID
+
+					// Track agent if we haven't seen it yet
+					if !agentSet[agentID] {
+						nodes = append(nodes, VisNode{
+							ID:    agentNodeID,
+							Group: "agent",
+							Label: "Agent " + agentID[:4],
+							Size:  30,
+						})
+						agentSet[agentID] = true
+					}
+
+					// Link Chunk -> Agent
+					links = append(links, VisLink{
+						Source: visChunkID,
+						Target: agentNodeID,
+						Value:  2,
+					})
+				}
+			}
+		}
+	}
+
+	return TopologyGraph{Nodes: nodes, Links: links}
+}

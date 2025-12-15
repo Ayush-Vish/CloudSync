@@ -113,6 +113,9 @@ func (s *Server) registerRoutes() {
 	s.router.POST("/upload/complete", s.handleCompleteUpload)
 	s.router.GET("/files/:file_id/download", s.handleGetDownloadManifest)
 	s.router.DELETE("/files/:file_id", s.handleDeleteFile)
+
+	// Debug
+	s.router.GET("/debug/topology", s.handleGetTopology)
 }
 
 // Request Payload
@@ -337,4 +340,9 @@ func (s *Server) handleDeleteFile(c *gin.Context) {
 	}
 
 	c.JSON(200, gin.H{"status": "deleted"})
+}
+
+func (s *Server) handleGetTopology(c *gin.Context) {
+	graph := s.meta.GetTopologySnapshot()
+	c.JSON(200, graph)
 }

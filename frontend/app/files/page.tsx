@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import SystemVisualizer from '@/components/system-visualizer';
 
 // Configuration
 const MASTER_URL = 'http://localhost:8080';
@@ -117,6 +118,7 @@ export default function Dashboard() {
     };
     return (
         <div className="min-h-screen bg-slate-900 text-slate-100 p-8">
+            <SystemVisualizer />
             <div className="max-w-6xl mx-auto">
 
                 {/* Header */}
@@ -184,7 +186,7 @@ export default function Dashboard() {
                                     >
                                         🗑 Delete
                                     </button>
-                                </div>  
+                                </div>
                             ))}
                         </div>
                     )}
