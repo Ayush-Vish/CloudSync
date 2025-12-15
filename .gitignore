@@ -40,4 +40,6 @@ node_modules
 
 *.dat
 *.log
-
+data/
+operations.log
+metadata.checkpoint

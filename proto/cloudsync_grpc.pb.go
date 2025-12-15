@@ -28,6 +28,7 @@ const (
 	CloudSync_ReplicateChunk_FullMethodName          = "/cloudsync.CloudSync/ReplicateChunk"
 	CloudSync_DeleteChunk_FullMethodName             = "/cloudsync.CloudSync/DeleteChunk"
 	CloudSync_ReportReplicationStatus_FullMethodName = "/cloudsync.CloudSync/ReportReplicationStatus"
+	CloudSync_SendBlockReport_FullMethodName         = "/cloudsync.CloudSync/SendBlockReport"
 )
 
 // CloudSyncClient is the client API for CloudSync service.
@@ -48,6 +49,8 @@ type CloudSyncClient interface {
 	DeleteChunk(ctx context.Context, in *DeleteChunkRequest, opts ...grpc.CallOption) (*DeleteChunkResponse, error)
 	// Commit and ReCovery Signal
 	ReportReplicationStatus(ctx context.Context, in *ReplicationStatusRequest, opts ...grpc.CallOption) (*ReplicationStatusResponse, error)
+	// Send agent => master [listing all the chunks the agent have]
+	SendBlockReport(ctx context.Context, in *BlockReportRequest, opts ...grpc.CallOption) (*BlockReportResponse, error)
 }
 
 type cloudSyncClient struct {
@@ -151,6 +154,16 @@ func (c *cloudSyncClient) ReportReplicationStatus(ctx context.Context, in *Repli
 	return out, nil
 }
 
+func (c *cloudSyncClient) SendBlockReport(ctx context.Context, in *BlockReportRequest, opts ...grpc.CallOption) (*BlockReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BlockReportResponse)
+	err := c.cc.Invoke(ctx, CloudSync_SendBlockReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CloudSyncServer is the server API for CloudSync service.
 // All implementations must embed UnimplementedCloudSyncServer
 // for forward compatibility.
@@ -169,6 +182,8 @@ type CloudSyncServer interface {
 	DeleteChunk(context.Context, *DeleteChunkRequest) (*DeleteChunkResponse, error)
 	// Commit and ReCovery Signal
 	ReportReplicationStatus(context.Context, *ReplicationStatusRequest) (*ReplicationStatusResponse, error)
+	// Send agent => master [listing all the chunks the agent have]
+	SendBlockReport(context.Context, *BlockReportRequest) (*BlockReportResponse, error)
 	mustEmbedUnimplementedCloudSyncServer()
 }
 
@@ -205,6 +220,9 @@ func (UnimplementedCloudSyncServer) DeleteChunk(context.Context, *DeleteChunkReq
 }
 func (UnimplementedCloudSyncServer) ReportReplicationStatus(context.Context, *ReplicationStatusRequest) (*ReplicationStatusResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportReplicationStatus not implemented")
+}
+func (UnimplementedCloudSyncServer) SendBlockReport(context.Context, *BlockReportRequest) (*BlockReportResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SendBlockReport not implemented")
 }
 func (UnimplementedCloudSyncServer) mustEmbedUnimplementedCloudSyncServer() {}
 func (UnimplementedCloudSyncServer) testEmbeddedByValue()                   {}
@@ -378,6 +396,24 @@ func _CloudSync_ReportReplicationStatus_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudSync_SendBlockReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BlockReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudSyncServer).SendBlockReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudSync_SendBlockReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudSyncServer).SendBlockReport(ctx, req.(*BlockReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CloudSync_ServiceDesc is the grpc.ServiceDesc for CloudSync service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -416,6 +452,10 @@ var CloudSync_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportReplicationStatus",
 			Handler:    _CloudSync_ReportReplicationStatus_Handler,
+		},
+		{
+			MethodName: "SendBlockReport",
+			Handler:    _CloudSync_SendBlockReport_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

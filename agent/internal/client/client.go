@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -52,12 +53,13 @@ func (ac *AgentClient) Close() {
 }
 
 // Register sends registration details to the master and saves the config on success.
-func (ac *AgentClient) Register(ctx context.Context, storage uint64, path string, uptime uint64, macAddress string) error {
+func (ac *AgentClient) Register(ctx context.Context, storage uint64, path string, uptime uint64, macAddress string , email string) error {
 	req := &pb.RegisterAgentRequest{
 		TotalStorageOffered: storage,
 		StoragePath:         path,
 		InitialUptime:       uptime,
 		MacAddress:          macAddress,
+		OwnerEmail: email,
 	}
 	resp, err := ac.client.RegisterAgent(ctx, req)
 	if err != nil {
@@ -69,6 +71,7 @@ func (ac *AgentClient) Register(ctx context.Context, storage uint64, path string
 		AuthToken:           resp.GetAgentToken(),
 		MasterURL:           ac.masterAddr,
 		TotalStorageOffered: storage,
+		StoragePath:         path,
 	}
 	return config.SaveConfig(newConfig)
 }
@@ -146,4 +149,44 @@ func (ac *AgentClient) refreshToken(ctx context.Context) error {
 
 	// Persist the new token to the config file
 	return config.SaveConfig(ac.cfg)
+}
+func (ac *AgentClient) ScanAndReportChunks(ctx context.Context, storagePath string) error {
+	var chunkIDs []string
+
+	// 1. Read the storage directory
+	files, err := os.ReadDir(storagePath)
+	if err != nil {
+		return fmt.Errorf("failed to read storage dir: %w", err)
+	}
+
+	// 2. Filter and Format (file.dat -> file)
+	for _, f := range files {
+		if !f.IsDir() && strings.HasSuffix(f.Name(), ".dat") {
+			// Remove the extension to get the raw Chunk ID
+			chunkID := strings.TrimSuffix(f.Name(), ".dat")
+			chunkIDs = append(chunkIDs, chunkID)
+		}
+	}
+
+	// Optimization: Don't spam the network if empty
+	if len(chunkIDs) == 0 {
+		return nil
+	}
+
+	log.Printf("📦 Sending Block Report: Found %d chunks on disk", len(chunkIDs))
+
+	// 3. Call the RPC
+	req := &pb.BlockReportRequest{
+		AgentId:  ac.cfg.AgentID,
+		ChunkIds: chunkIDs,
+	}
+
+	_, err = ac.client.SendBlockReport(ctx, req)
+	if err != nil {
+		log.Printf("❌ Failed to send block report: %v", err)
+		return err
+	}
+
+	log.Println("✅ Block report accepted by Master")
+	return nil
 }

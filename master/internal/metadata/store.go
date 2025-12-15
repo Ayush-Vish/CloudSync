@@ -29,6 +29,11 @@ type FileNode struct {
 	Chunks    []string
 }
 
+type InMemoryStore struct {
+	mu     sync.RWMutex
+	Files  map[string]*FileNode
+	Chunks map[string]*ChunkInfo
+}
 type ChunkInfo struct {
 	ID        string
 	Version   int             // for detecting Stale replicas
@@ -46,12 +51,6 @@ func (s *InMemoryStore) GetChunk(chunkID string) (*ChunkInfo, error) {
 		return nil, errors.New("chunk not found")
 	}
 	return chunk, nil
-}
-
-type InMemoryStore struct {
-	mu     sync.RWMutex
-	Files  map[string]*FileNode
-	Chunks map[string]*ChunkInfo
 }
 
 func NewInMemoryStore() *InMemoryStore {
@@ -155,4 +154,3 @@ func (s *InMemoryStore) DeleteFile(fileID string) {
 	// TODO: Remove chunks from s.Chunks
 	// Also Some shit About the Garbage Collection
 }
-

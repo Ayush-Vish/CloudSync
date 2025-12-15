@@ -69,15 +69,17 @@ func handleAutoStart() {
 		macAddress = "auto-" + fmt.Sprint(time.Now().UnixNano())
 	}
 
+	// FIX: Define a default email for auto-registered bots
+	autoEmail := "bot@cloudsync.internal"
+
 	log.Printf("🤖 Auto-Starting Agent (Master: %s, MAC: %s)", masterAddr, macAddress)
 
 	storageSize := uint64(10 * 1024 * 1024 * 1024)
 	uptime, _ := host.Uptime()
 
 	// --- 1. ROBUST REGISTRATION LOOP ---
-	// We loop forever until we successfully register or find an existing config
 	for {
-		// Try to load existing config first (in case container restarted)
+		// Try to load existing config first
 		if _, err := config.LoadConfig(); err == nil {
 			log.Println("✅ Found existing configuration. Skipping registration.")
 			break
@@ -93,7 +95,9 @@ func handleAutoStart() {
 		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		err = c.Register(ctx, storageSize, storagePath, uptime, macAddress)
+
+		// FIX: Pass the autoEmail here
+		err = c.Register(ctx, storageSize, storagePath, uptime, macAddress, autoEmail)
 		cancel()
 		c.Close()
 
@@ -102,21 +106,16 @@ func handleAutoStart() {
 			break
 		}
 
-		// If error is "AlreadyExists", that's fine, we just need to get the config/token somehow.
-		// In a real scenario, we'd need a "Login" RPC.
-		// For this Simulation, we assume if Register failed, the Master might be down.
 		log.Printf("Registration failed (%v). Retrying in 5s...", err)
 		time.Sleep(5 * time.Second)
 	}
 
 	// --- 2. Start Daemon ---
-	// At this point, we GUARANTEE we have a config file with a valid token
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("CRITICAL: Registered but could not load config: %v", err)
 	}
 
-	// Pass the valid config to the daemon
 	runDaemon(cfg, "", "")
 }
 
@@ -141,9 +140,18 @@ func handleInteractiveRegister(masterAddr string) {
 	answers := struct {
 		StoragePath string
 		StorageSize string
+		Email       string
 	}{}
 
 	qs := []*survey.Question{
+		{
+			Name: "Email",
+			Prompt: &survey.Input{
+				Message: "Enter your User Email (to link this node):",
+				Default: "admin@cloudsync.com",
+			},
+			Validate: survey.Required,
+		},
 		{
 			Name: "StoragePath",
 			Prompt: &survey.Input{
@@ -188,7 +196,8 @@ func handleInteractiveRegister(masterAddr string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if err := c.Register(ctx, uint64(storageBytes.Bytes()), answers.StoragePath, uptime, macAddress); err != nil {
+	// FIX: Pass answers.Email here
+	if err := c.Register(ctx, uint64(storageBytes.Bytes()), answers.StoragePath, uptime, macAddress, answers.Email); err != nil {
 		log.Fatalf("Registration failed: %v", err)
 	}
 
@@ -214,7 +223,6 @@ func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 	defer cancel()
 
 	// 2. Start HTTP Data Server (Port 5000)
-	// ---------------------------------------------------------
 	httpPort := "5000"
 	dataServer := server.NewDataServer(cfg.StoragePath, cfg.AgentID, cfg.MasterURL)
 	go func() {
@@ -225,9 +233,7 @@ func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 		}
 	}()
 
-	// 3. Start gRPC Server (Port 50051)
-	// ---------------------------------------------------------
-	// This server handles incoming commands (ReplicateChunk, DeleteChunk) from Master/Agents
+	// 3. Start gRPC Server (Port 50052)
 	grpcPort := "50052"
 	grpcServer := server.NewGRPCServer(cfg.StoragePath)
 	go func() {
@@ -246,8 +252,7 @@ func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 		}
 	}()
 
-	// 4. Construct Advertised Addresses (If not provided by ENV)
-	// ---------------------------------------------------------
+	// 4. Construct Advertised Addresses
 	if advertisedHTTP == "" {
 		advertisedHTTP = fmt.Sprintf("http://localhost:%s", httpPort)
 	}
@@ -264,8 +269,31 @@ func runDaemon(cfg config.Config, advertisedHTTP, advertisedGRPC string) {
 		cancel()
 	}()
 
-	// 6. Start Heartbeat Loop (Blocking)
-	// Pass both addresses so Master knows how to reach us for both HTTP and gRPC
+	// 6. Block Report Loop
+	go func() {
+		time.Sleep(2 * time.Second)
+
+		log.Println("📦 Sending Initial Block Report...")
+		if err := c.ScanAndReportChunks(ctx, cfg.StoragePath); err != nil {
+			log.Printf("⚠️ Initial block report warning: %v", err)
+		}
+
+		ticker := time.NewTicker(1 * time.Minute) // More frequent for testing
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ticker.C:
+				if err := c.ScanAndReportChunks(ctx, cfg.StoragePath); err != nil {
+					log.Printf("⚠️ Periodic block report failed: %v", err)
+				}
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	// 7. Start Heartbeat Loop
 	c.StartHeartbeatLoop(ctx, advertisedHTTP, advertisedGRPC)
 	log.Println("Agent has stopped.")
 }

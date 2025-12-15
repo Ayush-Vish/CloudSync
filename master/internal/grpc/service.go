@@ -49,21 +49,24 @@ func (s *CloudSyncService) RegisterAgent(ctx context.Context, req *pb.RegisterAg
 
 	log.Printf("Received registration request from MAC address: %s", macAddress)
 
-	// --- SERVER-SIDE DUPLICATE CHECK ---
-	var existingAgent models.Agent
-	err := s.DB.Where("mac_address = ?", macAddress).First(&existingAgent).Error
-	if err == nil {
-		// An agent with this MAC address was found.
-		log.Printf("Registration rejected: Agent with MAC address %s already exists (ID: %s)", macAddress, existingAgent.ID)
-		return nil, status.Error(codes.AlreadyExists, "this machine has already been registered")
+	email := req.GetOwnerEmail()
+	if email == "" {
+		// Fallback for dev: ensure there is at least one "admin" user
+		email = "admin@cloudsync.com"
 	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		// An unexpected database error occurred.
-		log.Printf("Database error during registration check: %v", err)
-		return nil, status.Error(codes.Internal, "database error")
-	}
-	// If we reach here, it means err was gorm.ErrRecordNotFound, so we can proceed.
 
+	var user models.User
+	// Find User by Email. If not found, CREATE one (Auto-provisioning for Dev ease)
+	// In production, you would return an error if the user doesn't exist.
+	if err := s.DB.Where("email = ?", email).FirstOrCreate(&user, models.User{
+		Email:        email,
+		Name:         "Agent Owner",
+		Role:         models.RoleUser,
+		PasswordHash: "placeholder", // In a real app, they register via Web UI first
+	}).Error; err != nil {
+		log.Printf("Failed to resolve user: %v", err)
+		return nil, status.Error(codes.Internal, "failed to resolve owner")
+	}
 	var agentIP *string
 	p, ok := peer.FromContext(ctx)
 	if ok {
@@ -80,6 +83,7 @@ func (s *CloudSyncService) RegisterAgent(ctx context.Context, req *pb.RegisterAg
 		InitialUptime:       req.GetInitialUptime(),
 		Status:              models.StatusInactive,
 		LastKnownIP:         agentIP,
+		UserID:              user.ID,
 	}
 
 	if err := s.DB.Create(&newAgent).Error; err != nil {
@@ -231,4 +235,19 @@ func (s *CloudSyncService) ReportReplicationStatus(ctx context.Context, req *pb.
 	}
 
 	return &pb.ReplicationStatusResponse{Ack: true, Command: "OK"}, nil
+}
+func (s *CloudSyncService) SendBlockReport(ctx context.Context, req *pb.BlockReportRequest) (*pb.BlockReportResponse, error) {
+	agentID := req.GetAgentId()
+	chunkIDs := req.GetChunkIds()
+
+	log.Printf("📦 Block Report: Agent %s reports %d chunks.", agentID, len(chunkIDs))
+
+	// Iterate through every chunk the agent claims to have
+	for _, chunkID := range chunkIDs {
+		// Register this location in the InMemory Store
+		// This rebuilds the 'Locations' map that was lost during restart
+		s.MetadataManager.RegisterChunkLocation(chunkID, agentID)
+	}
+
+	return &pb.BlockReportResponse{Success: true}, nil
 }

@@ -73,7 +73,7 @@ func NewManager(dataDir string) (*Manager, error) {
 		cp:         cp,
 		shutDownCh: make(chan struct{}),
 	}
-	go mgr.runCheckPointer(1 * time.Minute)
+	go mgr.runCheckPointer(10* time.Minute)
 	return mgr, nil
 
 }

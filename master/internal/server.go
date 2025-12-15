@@ -25,7 +25,7 @@ func Run() error {
 		DSN: "postgresql://neondb_owner:npg_lIJ5pnREm3Wg@ep-green-cherry-ae7e5e5n-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
 	}
 	database := db.Connect(config)
-	db.RunMigrations(database)
+	// db.RunMigrations(database)
 	// 2. Initialize Metadata
 	if err := os.MkdirAll("./data", 0755); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)

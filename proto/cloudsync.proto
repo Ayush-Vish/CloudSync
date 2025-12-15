@@ -23,6 +23,9 @@ service CloudSync {
 
   // Commit and ReCovery Signal 
   rpc ReportReplicationStatus(ReplicationStatusRequest) returns (ReplicationStatusResponse);
+
+  // Send agent => master [listing all the chunks the agent have]
+  rpc SendBlockReport(BlockReportRequest) returns (BlockReportResponse);
 }
 
 // --- Lifecycle Messages ---
@@ -45,6 +48,7 @@ message RegisterAgentRequest {
   string storage_path = 2;
   uint64 initial_uptime = 3;
   string mac_address = 4;
+  string owner_email = 5;
 }
 message RegisterAgentResponse {
   string agent_id = 1;
@@ -120,4 +124,14 @@ message ReplicationStatusRequest {
 message ReplicationStatusResponse {
   bool ack = 1;
   string command = 2;
+}
+
+//------- Block Report ---- 
+message BlockReportRequest {
+  string agent_id = 1;
+  repeated string chunk_ids = 2; // The inventory list
+}
+
+message BlockReportResponse {
+  bool success = 1;
 }

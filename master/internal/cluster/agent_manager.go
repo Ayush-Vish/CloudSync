@@ -79,3 +79,18 @@ func (am *AgentManager) GetGRPCAddress(agentID string) (string, error) {
 	}
 	return agent.GRPCAddress, nil
 }
+func (am *AgentManager) GetAgent(agentID string) (*AgentInfo, error) {
+	am.mu.RLock()
+	defer am.mu.RUnlock()
+
+	agent, exists := am.agents[agentID]
+	if !exists {
+		return nil, fmt.Errorf("agent %s is not active", agentID)
+	}
+
+	if time.Since(agent.LastHeartbeat) > 1*time.Minute {
+		return nil, fmt.Errorf("agent %s is unreachable (last heartbeat: %s)", agentID, agent.LastHeartbeat)
+	}
+
+	return agent, nil
+}
